@@ -118,6 +118,27 @@ export const VISUAL_RULES = [
 // Asked in its own Jev call, not in the shared one: a spike showed that rules plus labeled examples
 // in the request pull every other answer (hierarchy scores fell, 21 of 22 pages flagged), and the
 // shared rules are calibrated without that context. Thresholds: 11 pages twice each (2026-11-24).
+// Design fundamentals and slop tells a person sees at a glance, asked in a call of their own on
+// the desktop shot only, so the 13 shared rules keep the context they were calibrated on.
+// Spike 2026-11-29: a well-made base page and 9 variants that each break one fundamental, two
+// runs, then 18 real pages a person judged clean (4 live site pages, 14 generated one-pagers).
+// Target minimum vs highest other value: color 0.81 vs 0.15 (clean 0.12); cta 0.92 vs 0.20, but
+// a real services page 0.63, so a fail needs 0.85; balance 0.65 vs 0.06 (clean 0.30); centered
+// 0.84 vs 0.03; sparkle 0.98 (a star-icon page 0.92, a true hit; clean 0.14); logo wall 0.98 vs
+// 0.01; generic SaaS template 0.85 vs 0.39. Measured and dropped: grouping, spacing rhythm and
+// heading/body size contrast (no signal, 0.03 to 0.08 everywhere; the DOM rules measure these),
+// component consistency (0.42 vs 0.32), gradient headline (a real one scored 0.26; the reading
+// audit finds background-clip text exactly).
+export const DESIGN_RULES = [
+  { id: "design.color", type: "noul", yes: 0.6, no: 0.3, instructions: "Does the page use many competing saturated colors instead of a restrained palette with one accent color used for emphasis?" },
+  { id: "design.cta", type: "noul", yes: 0.85, no: 0.35, instructions: "Is the main action hard to identify, because several buttons have equal visual weight or the primary button looks no stronger than the others?" },
+  { id: "design.balance", type: "noul", yes: 0.55, no: 0.35, instructions: "Is the layout lopsided: content crowded into one narrow side of the page with a large empty area beside it?" },
+  { id: "tell.centered", type: "noul", instructions: "Is nearly every section center-aligned (headline, text, buttons and cards), with no left-aligned reading column?" },
+  { id: "tell.ai-sparkle", type: "noul", yes: 0.8, instructions: "Are sparkle, star or lightning symbols used as icons, as is common to signal AI or magic?" },
+  { id: "tell.logo-wall", type: "noul", yes: 0.8, no: 0.3, instructions: "Is there a row of grey company logos or names under a heading like 'Trusted by'?" },
+  { id: "tell.generic-saas", type: "noul", yes: 0.7, no: 0.45, instructions: "Does the page look like a generic SaaS template (centered hero, pill buttons, icon cards in tinted squares, purple or indigo accents) rather than a design made for this product?" },
+];
+
 export const SPARSE_RULE = { id: "tell.sparse", type: "noul", yes: 0.75, no: 0.5, instructions: "Is the page noticeably sparse: large empty areas with little content?" };
 export const WHITESPACE_RULES = "Whitespace rules: padding and gaps follow one rhythm, and the space between groups is clearly larger than the space inside a group. A page is sparse when large empty areas strand a little content so that it feels unfinished. A short page that simply ends early, or a page with a few well-spaced groups, is not sparse. Only the question tell.sparse is asked about whitespace; cramped pages are not asked about.";
 const EXAMPLE_DIR = new URL("../assets/examples/", import.meta.url);
@@ -1105,6 +1126,14 @@ export async function askJev({ rules, state, images, keys, fetch }) {
       body: JSON.stringify({ model: "jev-latest", state: { ...state, ...Object.fromEntries(images.map((s, i) => [s.key, refs[i]])) }, ...withImages, questions }),
     });
   }
+  // A gateway that refuses the key (no card on file, revoked) must not switch the visual tier off
+  // while a TypeSafe key works: drop the gateway for the rest of the run, which also skips the
+  // escalation model, and say so.
+  if (keys.gateway && [401, 402, 403].includes(response.status) && keys.typesafe) {
+    keys.refused = response.status;
+    delete keys.gateway;
+    return askJev({ rules, state, images, keys, fetch });
+  }
   if (!response.ok) throw new Error(`Jev ${response.status}: ${(await response.text()).slice(0, 200)}`);
   const payload = await response.json();
   const confidence = payload.providerMetadata?.typesafe?.confidence || {};
@@ -1241,6 +1270,7 @@ export async function review(page, { env = process.env, fetch = globalThis.fetch
       tiers.visual = "ran";
       verdicts = r.verdicts;
       add(r);
+      if (keys.refused) notes.push(`gateway refused (HTTP ${keys.refused}): Jev ran through TypeSafe, the escalation model was skipped`);
     } catch (error) {
       tiers.visual = "failed: " + error.message; // fail open: the cheap tiers still stand
     }
@@ -1257,6 +1287,20 @@ export async function review(page, { env = process.env, fetch = globalThis.fetch
       add(r);
     } catch (error) {
       tiers.sparse = "failed: " + error.message; // fail open
+    }
+    // Design fundamentals and slop tells, alone, on the desktop shot they were calibrated on.
+    try {
+      const desktop = pageImages(shots).slice(0, 1);
+      const r = await judge({
+        rules: DESIGN_RULES, proven: new Set(), keys, detail, evidence: { where: VISUAL_SHOTS[0] },
+        jev: (rs) => askJev({ rules: rs, state: {}, images: desktop, keys, fetch }),
+        model: (rs) => askModel({ rules: rs, intro: "You review a web page against design fundamentals. Image: the " + VISUAL_SHOTS[0] + " screenshot.", images: desktop, key: keys.gateway, model, fetch, env }),
+      });
+      tiers.design = "jev ran";
+      verdicts = { ...verdicts, ...r.verdicts };
+      add(r);
+    } catch (error) {
+      tiers.design = "failed: " + error.message; // fail open
     }
     for (const g of diagrams) {
       const images = [{ key: "diagram", caption: "The diagram:", base64: g.base64 }];

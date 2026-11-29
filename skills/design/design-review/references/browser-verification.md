@@ -122,6 +122,25 @@ call: 0.77 to 0.87 on two real sparse pages, 0.6 on a third, 0.58 on a noisy one
 every page that is not sparse. That is a small sample tuned on its own pages, so treat a pass
 as weak evidence.
 
+A third Jev call asks the design fundamentals and slop tells a person sees at a glance
+(`DESIGN_RULES`), on the desktop shot alone, so the shared rules keep their context:
+`design.color` (many competing saturated colors instead of one accent), `design.cta` (the main
+action has no more weight than the rest), `design.balance` (content crowded into one side),
+`tell.centered` (every section centered), `tell.ai-sparkle` (sparkle, star or lightning icons),
+`tell.logo-wall` (grey logos under "Trusted by") and `tell.generic-saas` (a generic SaaS
+template). Spike (2026-11-29): a well-made base page and 9 variants that each break one rule,
+twice, then 18 real pages a person judged clean. Each separated its broken page from all others
+(color 0.81 vs 0.15, cta 0.92 vs 0.20, balance 0.65 vs 0.06, centered 0.84 vs 0.03, logo wall
+0.98 vs 0.01, generic SaaS 0.85 vs 0.39). Thresholds sit between the clean maxima and the broken
+minima; a real services page scored 0.63 on `design.cta`, so that one fails only from 0.85.
+Measured and dropped: grouping, spacing rhythm and heading-to-body size contrast (0.03 to 0.08
+on every page, no signal; the DOM rules measure them), component consistency (0.42 vs 0.32) and
+a gradient headline (a real one scored 0.26; the reading audit finds `background-clip: text`
+exactly). Eighteen pages is a small sample: these rules may need new thresholds on other sites.
+
+When the gateway key is refused (no card on file, revoked) and a TypeSafe key is set, Jev runs
+through TypeSafe for the rest of the run, the escalation model is skipped, and the report says so.
+
 Measured and dropped, so nobody re-adds them blindly: line length (14 of 14 findings were
 narrow cards or phone width, 0 percent real), line height (34 hits on ordinary Tailwind
 sizes, then no signal), a spacing grid (2, 6 and 10 px are half steps, not errors), the

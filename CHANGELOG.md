@@ -6,6 +6,10 @@ current versions live in [`skills-lock.json`](./skills-lock.json). See
 
 ## Recent releases
 
+- `design-review` 1.13.0: the design loop asks seven design fundamentals and slop tells in a Jev call of its own on the desktop shot (`design.color`, `design.cta`, `design.balance`, `tell.centered`, `tell.ai-sparkle`, `tell.logo-wall`, `tell.generic-saas`), each kept because it separated a page that breaks it from a base page, the other variants and 18 real clean pages in a spike; grouping, spacing rhythm, heading contrast, component consistency and gradient headlines were measured and dropped. A gateway key that is refused (no card on file) no longer switches the visual tier off: Jev falls back to TypeSafe and the escalation model is skipped with a note. Tests added first.
+
+- `writing-core` 1.8.3: the Jev tier of `quality_gate.py` falls back to `TYPESAFE_API_KEY` when the gateway refuses the key (HTTP 401, 402 or 403) and says so, instead of skipping the tier. Tests added first.
+
 - `design-review` 1.12.1: the card alignment check (`layout.alignment`) counts an inline child that starts on its own line as a part of the card, so a row of key-figure cards whose block heading wraps above an inline `span` is reported; it compared only block children and so saw one part per card and passed a 14 px drift on generated one-pagers that a person spotted. Inline children sharing one line stay one part. Tests added first.
 
 - `quality-sweep` 1.1.2: config `fixed_width` sets the width a `fixed` page is laid out at, and findings seen only below it are not applicable (default 600 px as before); one-pagers laid out at 900 px reported misaligned project cards only in the 616 to 840 px band of the width sweep, while they line up exactly at their real width. Tests added first.

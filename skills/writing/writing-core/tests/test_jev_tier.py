@@ -2,6 +2,7 @@ import io
 import json
 import sys
 import unittest
+import urllib.error
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest import mock
@@ -101,6 +102,26 @@ class JevTierTest(unittest.TestCase):
     def test_given_unreported_question_answered_yes_when_run_then_no_warning(self):
         result = jev_tier(SECTIONS[:1], "Readers", GATEWAY, post=stub({"repetition": 0.99, "unexplained_term": 0.99}, []))
         self.assertEqual(result["warnings"], [])
+
+    def test_given_the_gateway_refuses_and_a_direct_key_when_run_then_jev_answers_through_typesafe_and_says_so(self):
+        calls = []
+        answer = stub({"tell_filler": 0.95}, calls)
+        def post(url, headers, body):
+            if url == quality_gate.JEV_GATEWAY:
+                raise urllib.error.HTTPError(url, 403, "requires a valid credit card", {}, None)
+            return answer(url, headers, body)
+        result = jev_tier(SECTIONS[:1], "Readers", {**GATEWAY, **DIRECT}, post=post)
+        self.assertEqual(result["calls"], 1)
+        self.assertTrue(any(w.startswith("jev: tell_filler") for w in result["warnings"]))
+        self.assertEqual(calls[0][0], quality_gate.JEV_DIRECT)
+        self.assertIn("gateway refused (HTTP 403)", result["note"])
+
+    def test_given_the_gateway_refuses_and_no_direct_key_when_run_then_fails_open_with_reason(self):
+        def post(url, headers, body):
+            raise urllib.error.HTTPError(url, 403, "requires a valid credit card", {}, None)
+        result = jev_tier(SECTIONS[:1], "Readers", GATEWAY, post=post)
+        self.assertEqual(result["warnings"], [])
+        self.assertIn("Jev tier skipped", result["note"])
 
     def test_given_jev_fails_when_run_then_fails_open_with_reason(self):
         def broken(url, headers, body):
