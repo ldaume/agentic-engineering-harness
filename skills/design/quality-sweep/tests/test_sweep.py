@@ -260,6 +260,39 @@ class Hardening(unittest.TestCase):
         self.assertNotEqual(first, sweep.fingerprint(self.repo, self.cfg))
 
 
+class Documents(unittest.TestCase):
+    def setUp(self):
+        self.repo = make_repo()
+        self.cfg = dict(sweep.load_config(self.repo), fixed=["src/pages/en/cv.astro"])
+        self.clean = lambda u, o: {"errors": [], "warnings": []}
+
+    def test_given_a_fixed_layout_page_when_swept_then_phone_width_findings_do_not_fail_it(self):
+        found = [{"rule": r, "element": "main", "status": "fail"} for r in ("wcag.reflow", "layout.phone", "wcag.overflow", "type.small-text")]
+        evidence = sweep.run(self.repo, self.cfg, ["/en/cv"], design=lambda u, o: found, writing=self.clean)
+        self.assertEqual([f["rule"] for f in evidence["new_failures"]], ["type.small-text"])
+        self.assertIn("wcag.reflow", evidence["pages"]["/en/cv"]["advisory"])
+
+    def test_given_a_responsive_page_when_swept_then_phone_width_findings_still_fail(self):
+        found = [{"rule": "wcag.reflow", "element": "main", "status": "fail"}]
+        self.assertEqual(sweep.run(self.repo, self.cfg, ["/"], design=lambda u, o: found, writing=self.clean)["status"], "fail")
+
+    def test_given_a_pdf_in_the_pages_folder_when_scoped_then_it_is_a_document_entry(self):
+        commit(self.repo, "src/pages/cv.pdf", "%PDF-1.4")
+        self.assertIn("pdf:src/pages/cv.pdf", sweep.scope(self.repo, self.cfg, ["src/pages/cv.pdf"]))
+
+    def test_given_a_pdf_entry_when_swept_then_only_the_writing_gate_runs_and_the_report_says_so(self):
+        seen = []
+        design = lambda u, o: seen.append(u) or []
+        evidence = sweep.run(self.repo, self.cfg, ["pdf:src/pages/cv.pdf"], design=design, writing=lambda u, o: {"errors": ["forbidden: x"], "warnings": []})
+        self.assertEqual(seen, [])
+        self.assertIn("not run", evidence["pages"]["pdf:src/pages/cv.pdf"]["design"])
+        self.assertEqual(evidence["new_failures"][0]["tool"], "writing")
+
+    def test_given_german_or_english_text_when_the_language_is_guessed_then_it_matches(self):
+        self.assertEqual(sweep.guess_lang("Ich baue Produkte und die Teams, die sie mit der Zeit tragen."), "de")
+        self.assertEqual(sweep.guess_lang("I build products and the teams that carry them over time."), "en")
+
+
 class Check(unittest.TestCase):
     def setUp(self):
         self.repo = make_repo()
