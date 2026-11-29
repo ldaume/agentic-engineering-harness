@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as loop from "../scripts/design-loop.mjs";
-import { measuredAudit, tellsAudit, alignmentAudit, decide, review, firstJson, loadChromium, checkModel, VISUAL_RULES, DIAGRAM_RULES, TEXT_RULES, diagramAudit, uiInstructions, craftAudit, widowAudit, SPARSE_RULE, vocabAudit, reflowAudit, motionAudit, shiftAudit, focusAudit } from "../scripts/design-loop.mjs";
+import { measuredAudit, tellsAudit, alignmentAudit, decide, review, firstJson, loadChromium, checkModel, VISUAL_RULES, DIAGRAM_RULES, TEXT_RULES, diagramAudit, uiInstructions, craftAudit, widowAudit, SPARSE_RULE, DESIGN_RULES, vocabAudit, reflowAudit, motionAudit, shiftAudit, focusAudit } from "../scripts/design-loop.mjs";
 
 const fixture = (name) => readFileSync(fileURLToPath(new URL(`fixtures/${name}`, import.meta.url)), "utf8");
 const out = () => mkdtempSync(join(tmpdir(), "design-loop-"));
@@ -84,12 +84,33 @@ test("given unsure Jev answers, those rules escalate in one model call and its v
   const fetch = stubFetch({ p: 0.6, score: 3 });
   const r = await review(page, { env: { AI_GATEWAY_API_KEY: "test" }, fetch, outDir: out() });
   const nouls = VISUAL_RULES.filter((x) => x.type === "noul").length;
-  expect(r.escalated).toBe(nouls + 1 + TEXT_RULES.length); // tell.sparse and the page-text rule escalate in their own calls
-  expect(modelCalls(fetch).filter((c) => c.images > 0)).toHaveLength(2); // the shared rules, then tell.sparse
-  expect(r.findings.filter((f) => f.tier === "llm" && !f.rule.startsWith("text."))).toHaveLength(nouls + 1);
+  const design = DESIGN_RULES.filter((x) => decide(x, { probability: 0.6 }).status === "unsure").length; // 0.6 is a fail for the rules calibrated lower
+  expect(r.escalated).toBe(nouls + 1 + design + TEXT_RULES.length); // tell.sparse, the design fundamentals and the page-text rule escalate in their own calls
+  expect(modelCalls(fetch).filter((c) => c.images > 0)).toHaveLength(3); // the shared rules, tell.sparse, the design fundamentals
+  expect(r.findings.filter((f) => f.tier === "llm" && !f.rule.startsWith("text."))).toHaveLength(nouls + 1 + design);
   expect(r.findings[0].evidence).toMatchObject({ where: "top of the desktop screenshot" });
   expect(r.cost_usd.llm).toBeCloseTo(0.001);
   expect(r.cost_usd.jev).toBeGreaterThan(0);
+});
+
+test("given the gateway refuses (no card on file) and a TypeSafe key is set, Jev still runs through TypeSafe and the report says the model was skipped", async ({ page }) => {
+  await page.setContent(fixture("clean.html"));
+  const inner = stubFetch({ p: 0.95, score: 3 });
+  const fetch = async (url, init) => {
+    if (url.includes("ai-gateway.vercel.sh")) { inner.calls.push({ url, body: JSON.parse(init.body) }); return new Response('{"error":{"message":"AI Gateway requires a valid credit card on file"}}', { status: 403 }); }
+    if (url.includes("api.typesafe.ai")) {
+      const body = JSON.parse(init.body); inner.calls.push({ url, body });
+      const answers = Object.fromEntries(Object.entries(body.questions).map(([id, q]) => [id, q.type === "score" ? { type: "score", score: 3 } : { noul: 0.95 }]));
+      return Response.json({ answers, usage: { input_tokens: 1000 } });
+    }
+    return inner(url, init);
+  };
+  fetch.calls = inner.calls;
+  const r = await review(page, { env: { AI_GATEWAY_API_KEY: "refused", TYPESAFE_API_KEY: "ts" }, fetch, outDir: out() });
+  expect(r.tiers.visual).toBe("ran");
+  expect(r.findings.some((f) => f.tier === "jev" && f.status === "fail")).toBe(true);
+  expect(inner.calls.some((c) => c.url.includes("api.typesafe.ai"))).toBe(true);
+  expect(r.notes.some((n) => /gateway refused \(HTTP 403\)/.test(n))).toBe(true);
 });
 
 test("given a sticky header with backdrop blur and a small gradient button, the DOM tier flags neither", async ({ page }) => {
@@ -126,7 +147,7 @@ test("given confident Jev failures, they stand as findings without a model call 
   expect(r.findings.filter((f) => f.tier === "jev" && f.status === "fail").length).toBeGreaterThan(0);
   const detailed = stubFetch({ p: 0.9, score: 3 });
   const d = await review(page, { env: { AI_GATEWAY_API_KEY: "test" }, fetch: detailed, outDir: out(), detail: true });
-  expect(modelCalls(detailed).filter((c) => c.images > 0)).toHaveLength(2); // the shared rules, then tell.sparse
+  expect(modelCalls(detailed).filter((c) => c.images > 0)).toHaveLength(3); // the shared rules, tell.sparse, the design fundamentals
   expect(d.findings.some((f) => f.tier === "llm")).toBe(true);
 });
 
@@ -612,6 +633,33 @@ test("given the visual rules, tell.sparse is asked alone in its own Jev call wit
   expect(pngHeight(shots[0])).toBeLessThan(800);
   expect(pngHeight(shots[0])).toBeGreaterThanOrEqual(280);
   expect(r.findings.some((f) => f.rule === "tell.sparse" && f.tier === "jev")).toBe(true);
+});
+
+// Design fundamentals and slop tells, asked in a call of their own on the desktop shot alone,
+// so the 13 shared rules keep the context they were calibrated on.
+const DESIGN_RULE_IDS = ["design.color", "design.cta", "design.balance", "tell.centered", "tell.ai-sparkle", "tell.logo-wall", "tell.generic-saas"];
+
+test("given the visual rules, the design fundamentals are asked alone in their own Jev call on the desktop shot, and a confident yes fails each as its own rule", async ({ page }) => {
+  await page.setContent(fixture("clean.html"));
+  const fetch = stubFetch({ p: 0.95, score: 3 });
+  const r = await review(page, { env: { AI_GATEWAY_API_KEY: "test" }, fetch, outDir: out() });
+  expect(DESIGN_RULES.map((x) => x.id)).toEqual(DESIGN_RULE_IDS);
+  const calls = jevBodies(fetch).filter((b) => "design.color" in b.questions);
+  expect(calls).toHaveLength(1);
+  expect(Object.keys(calls[0].questions)).toEqual(DESIGN_RULE_IDS);
+  const desktop = readFileSync(r.shots.find((x) => x.name === "desktop-light").path).toString("base64");
+  expect(imagesOf(calls[0])).toEqual([desktop]);
+  for (const id of DESIGN_RULE_IDS) expect(r.findings.some((f) => f.rule === id && f.tier === "jev"), id).toBe(true);
+});
+
+test("given the calibrated thresholds, the design fundamentals pass the clean real-page maxima and fail the broken fixtures' minima", () => {
+  // Spike 2026-11-29: 10 synthetic pages twice, 18 real pages judged clean once (spike numbers in the rule comments).
+  const cleanMax = { "design.color": 0.12, "design.cta": 0.63, "design.balance": 0.3, "tell.centered": 0.08, "tell.ai-sparkle": 0.14, "tell.logo-wall": 0.05, "tell.generic-saas": 0.39 };
+  const brokenMin = { "design.color": 0.81, "design.cta": 0.92, "design.balance": 0.65, "tell.centered": 0.84, "tell.ai-sparkle": 0.98, "tell.logo-wall": 0.98, "tell.generic-saas": 0.85 };
+  for (const rule of DESIGN_RULES) {
+    expect(decide(rule, { probability: cleanMax[rule.id] }).status, rule.id).not.toBe("fail");
+    expect(decide(rule, { probability: brokenMin[rule.id] }).status, rule.id).toBe("fail");
+  }
 });
 
 test("given empty space inside the content, the sparse call's shot keeps it; only the blank viewport below the last content is cut, 24 px below it", async ({ page }) => {

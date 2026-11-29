@@ -18,7 +18,8 @@ Exit code 1 when any error is found; warnings never fail.
 --jev adds an advisory tier after the deterministic checks: one typed TypeSafe
 Jev call per section (questions, thresholds, rules and examples live in
 jev_questions.json), warnings tagged "jev:". Keys: VERCEL_AI_GATEWAY_API_KEY or
-AI_GATEWAY_API_KEY (gateway, zero retention), else TYPESAFE_API_KEY. Without a
+AI_GATEWAY_API_KEY (gateway, zero retention), else TYPESAFE_API_KEY; a gateway
+that refuses the key (HTTP 401, 402, 403) falls back to TYPESAFE_API_KEY. Without a
 key or an answer the tier is skipped and says why; it never fails the gate.
 """
 
@@ -28,6 +29,7 @@ import json
 import os
 import re
 import sys
+import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from html.parser import HTMLParser
@@ -578,9 +580,19 @@ def jev_tier(sections, audience: str, env, post=None) -> dict:
     if not sections:
         return {"warnings": [], "calls": 0, "cost_usd": 0.0, "note": "Jev tier skipped: no text"}
 
+    direct = ("typesafe", env["TYPESAFE_API_KEY"]) if env.get("TYPESAFE_API_KEY") else None
+    refused = []
+
     def ask(section):
         try:
-            return section, post(*jev_request(section, sections, audience, key)), None
+            try:
+                return section, post(*jev_request(section, sections, audience, key)), None
+            except urllib.error.HTTPError as exc:
+                # A gateway that refuses the key (no card on file, revoked) falls back to TypeSafe.
+                if key[0] != "gateway" or exc.code not in (401, 402, 403) or not direct:
+                    raise
+                refused.append(exc.code)
+                return section, post(*jev_request(section, sections, audience, direct)), None
         except Exception as exc:  # fail open: a network, HTTP or parse error never blocks the gate
             return section, None, f"{type(exc).__name__}: {str(exc)[:160]}"
 
@@ -601,6 +613,9 @@ def jev_tier(sections, audience: str, env, post=None) -> dict:
             if p is not None and spec["threshold"] is not None and float(p) >= spec["threshold"]:
                 warnings.append(f"jev: {q} p={float(p):.2f} in section {heading!r} (advisory: reread it)")
     note = "Jev tier skipped: " + "; ".join(failures) if failures else None
+    if refused:
+        fallback = f"gateway refused (HTTP {refused[0]}): Jev ran through TypeSafe"
+        note = f"{fallback}; {note}" if note else fallback
     return {"warnings": warnings, "calls": calls, "cost_usd": round(cost, 6), "note": note}
 
 

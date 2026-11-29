@@ -73,7 +73,10 @@ than 3 font families), and seven more measured rules: a coloured glow, gray text
 background, a hidden-at-rest section, a broken image, and text covered by an opaque box block the run;
 repeated icon tiles and nested cards are listed as advisory and never fail it. Each blocking rule had no
 false alarm on 2 real clean pages, 3 clean references and 12 live product-UI runs, a small sample tuned on
-itself, and pinned chrome covering text is not caught. It also asks Jev, in a call of its own, whether the page is noticeably sparse; the rules, thresholds and
+itself, and pinned chrome covering text is not caught. It also asks Jev, in a call of its own, whether the page is noticeably sparse, and in a third
+call seven design fundamentals and slop tells (one accent color, a main action that stands
+out, balance, all-centered layouts, sparkle icons, logo walls, a generic SaaS template), kept
+because each separated a broken page from 18 clean ones in a spike; the rules, thresholds and
 the ones that were measured and dropped are in `references/browser-verification.md`.
 It writes `.design-loop/design-loop.json`
 (findings with rule, tier, confidence, evidence, cost) and exits 1 on a
