@@ -6,6 +6,8 @@ current versions live in [`skills-lock.json`](./skills-lock.json). See
 
 ## Recent releases
 
+- `quality-sweep` 1.1.2: config `fixed_width` sets the width a `fixed` page is laid out at, and findings seen only below it are not applicable (default 600 px as before); one-pagers laid out at 900 px reported misaligned project cards only in the 616 to 840 px band of the width sweep, while they line up exactly at their real width. Tests added first.
+
 - `quality-sweep` 1.1.1: on a `fixed` page, any finding the design loop saw only below 600 px is not applicable, not only the three phone-width rules; one-pagers squeezed to 390 px reported text covered by their own cards in 21 places that do not exist at their real width. Tests added first.
 
 - `quality-sweep` 1.1.0: a page listed under `fixed` in the config (an A4 one-pager, a print view) no longer fails `wcag.reflow`, `wcag.overflow` or `layout.phone`, which judge the phone width; a PDF in the pages folder is swept by the writing gate on its text and the report says the design loop did not run. A trial on 14 one-pagers and 2 CVs drove both: every fixed page failed the phone rules, and PDFs converted to HTML gave 94 false contrast failures. Tests added first.

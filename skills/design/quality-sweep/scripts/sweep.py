@@ -58,15 +58,15 @@ RESPONSIVE = {"wcag.reflow", "wcag.overflow", "layout.phone"}
 PHONE_MAX_PX = 600  # a viewport or width band below this is a phone width
 
 
-def phone_only(finding):
-    """True when the design loop saw the finding only at phone widths ("390 light", "360-456 px", "phone-light")."""
+def phone_only(finding, below=PHONE_MAX_PX):
+    """True when the design loop saw the finding only below `below` px ("390 light", "360-456 px", "phone-light")."""
     where = (finding.get("detail") or {}).get("where")
     items = where if isinstance(where, list) else [w.strip() for w in str(where or "").split(",") if w.strip()]
     def phone(item):
         if item.startswith("phone"):
             return True
         widths = [int(n) for n in re.findall(r"\d+", item.split(" ")[0])]
-        return bool(widths) and max(widths) < PHONE_MAX_PX
+        return bool(widths) and max(widths) < below
     return bool(items) and all(phone(i) for i in items)
 
 
@@ -311,7 +311,7 @@ def run(repo, cfg, urls, design, writing, mode="scoped"):
         out = repo / OUT_DIR / "pages" / slug(url)
         found = [] if url.startswith(DOCUMENT) else design(url, out / "design")
         if url in fixed:
-            found = [dict(f, status="n/a: fixed layout") if f.get("rule") in RESPONSIVE or phone_only(f) else f for f in found]
+            found = [dict(f, status="n/a: fixed layout") if f.get("rule") in RESPONSIVE or phone_only(f, cfg.get("fixed_width", PHONE_MAX_PX)) else f for f in found]
         gate = writing(url, out / "writing")
         fails = [dict(f, url=url, tool="design") for f in found if f.get("status") == "fail"]
         fails += [dict(url=url, tool="writing", rule=e.split(":", 1)[0].strip(), element=e.split(":", 1)[-1].strip()) for e in gate.get("errors", [])]
