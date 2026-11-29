@@ -394,12 +394,12 @@ class FindScript(unittest.TestCase):
 
     def test_given_plugins_installed_per_family_when_a_sibling_script_is_looked_up_then_it_is_found_in_the_other_plugin(self):
         # Claude Code and Codex cache each plugin as cache/<marketplace>/<plugin>/<version>/<skill>.
-        root = self.layout(["cache/ldaume/ldaume-design/30.1.2/quality-sweep/scripts/sweep.py",
-                            "cache/ldaume/ldaume-writing/5.9.1/writing-core/scripts/quality_gate.py",
-                            "cache/ldaume/ldaume-writing/5.8.0/writing-core/scripts/quality_gate.py"])
-        here = root / "cache/ldaume/ldaume-design/30.1.2/quality-sweep/scripts"
+        root = self.layout(["cache/aeh/aeh-design/30.1.2/quality-sweep/scripts/sweep.py",
+                            "cache/aeh/aeh-writing/5.9.1/writing-core/scripts/quality_gate.py",
+                            "cache/aeh/aeh-writing/5.8.0/writing-core/scripts/quality_gate.py"])
+        here = root / "cache/aeh/aeh-design/30.1.2/quality-sweep/scripts"
         self.assertEqual(sweep.find_script("writing-core", "scripts/quality_gate.py", here),
-                         root / "cache/ldaume/ldaume-writing/5.9.1/writing-core/scripts/quality_gate.py")
+                         root / "cache/aeh/aeh-writing/5.9.1/writing-core/scripts/quality_gate.py")
 
     def test_given_the_flat_skill_store_or_the_catalog_when_looked_up_then_both_still_work(self):
         flat = self.layout(["skills/quality-sweep/scripts/sweep.py", "skills/writing-core/scripts/quality_gate.py"])
