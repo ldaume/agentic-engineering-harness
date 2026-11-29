@@ -67,7 +67,9 @@ moves the last run's new failures of one rule there and updates that run's
 verdict, so nobody copies selectors by hand and no page is swept twice; `--everywhere` writes one entry per element for every URL,
 for a shared component. A finding matches on rule and element (the selector, or the writing error
 text), never on a Jev score, because Jev's confidence moves between runs.
-`url` is a path or `*`. A kept finding without a reason stops the run. Keep
+`url` is a path or `*`. A kept finding without a reason stops the run, and
+a `sweep.*` finding (a checker crashed, a page did not answer, files changed
+mid-run) can never be kept, because keeping it would hide every later crash. Keep
 only what a person decided; a finding that is merely annoying gets fixed.
 
 ## Evidence and gates
@@ -75,7 +77,9 @@ only what a person decided; a finding that is merely annoying gets fixed.
 `run` writes `.quality-sweep/evidence.json` (ignored by git): status, new
 failures, warnings per page, and a fingerprint of every watched file.
 `sweep.py check --base origin/main` exits 1 when watched files changed since
-the base and no passing sweep matches the current tree. Wire it in two
+the base and no passing sweep matches the current tree. A run on hand-picked
+`--url` pages never satisfies it, since it says nothing about what the change
+reaches. Wire it in two
 places, because each catches what the other misses:
 
 - a pre-push hook in the agent harness (on `git push` and the merge

@@ -1,4 +1,5 @@
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -177,6 +178,86 @@ class Stop(unittest.TestCase):
         self.assertTrue(sweep.up(cfg["base_url"]))
         sweep.stop(proc, cfg["base_url"])
         self.assertFalse(sweep.up(cfg["base_url"]))
+
+
+class Hardening(unittest.TestCase):
+    def setUp(self):
+        self.repo = make_repo()
+        self.cfg = sweep.load_config(self.repo)
+        self.clean = lambda u, o: {"errors": [], "warnings": []}
+
+    def test_given_a_base_that_looks_like_an_option_when_resolved_then_it_is_refused(self):
+        with self.assertRaises(SystemExit):
+            sweep.resolve_base(self.repo, "--output=/tmp/planted")
+
+    def test_given_a_ref_name_when_resolved_then_a_commit_sha(self):
+        self.assertRegex(sweep.resolve_base(self.repo, "main"), r"^[0-9a-f]{40}$")
+
+    def test_given_a_crashing_design_loop_when_an_old_report_exists_then_the_crash_fails_the_page(self):
+        out = self.repo / sweep.OUT_DIR / "pages" / "_home" / "design"
+        out.mkdir(parents=True)
+        (out / "design-loop.json").write_text(json.dumps({"findings": []}))
+        check = sweep.design_loop(dict(self.cfg, base_url="http://127.0.0.1:9"), node="false")
+        self.assertEqual(check("/", out)[0]["rule"], "sweep.error")
+
+    def test_given_a_checker_error_when_kept_then_it_is_refused(self):
+        sweep.run(self.repo, self.cfg, ["/"], design=lambda u, o: [{"rule": "sweep.error", "element": "design-loop", "status": "fail"}], writing=self.clean)
+        with self.assertRaises(SystemExit):
+            sweep.keep(self.repo, "sweep.error", "hide crashes", everywhere=True)
+
+    def test_given_a_baseline_that_keeps_a_checker_error_when_loaded_then_it_is_refused(self):
+        (self.repo / sweep.BASELINE_FILE).write_text(json.dumps({"kept": [{"url": "*", "rule": "sweep.http", "element": "", "reason": "x"}]}))
+        with self.assertRaises(SystemExit):
+            sweep.load_baseline(self.repo)
+
+    def test_given_a_run_on_hand_picked_urls_when_checked_then_it_does_not_cover_the_change(self):
+        git(self.repo, "branch", "base")
+        commit(self.repo, "src/components/Footer.astro", "<footer>new</footer>")
+        sweep.run(self.repo, self.cfg, ["/"], design=lambda u, o: [], writing=self.clean, mode="urls")
+        ok, message = sweep.check(self.repo, "base")
+        self.assertFalse(ok)
+        self.assertIn("hand-picked", message)
+
+    def test_given_the_tree_changes_during_the_sweep_when_it_ends_then_it_fails(self):
+        def design(url, out):
+            (self.repo / "src/components/Footer.astro").write_text("<footer>edited mid-sweep</footer>")
+            return []
+        self.assertEqual(sweep.run(self.repo, self.cfg, ["/"], design=design, writing=self.clean)["status"], "fail")
+
+    def test_given_a_page_that_answers_404_when_gated_then_it_is_a_failure_not_a_crash(self):
+        import http.server, threading
+        server = http.server.HTTPServer(("127.0.0.1", 0), http.server.SimpleHTTPRequestHandler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            gate = sweep.writing_gate(dict(self.cfg, base_url=f"http://127.0.0.1:{server.server_port}"))
+            result = gate("/no-such-page-xyz", self.repo / sweep.OUT_DIR / "w")
+            self.assertTrue(result["errors"][0].startswith("sweep.http"))
+            self.assertTrue(sweep.up(f"http://127.0.0.1:{server.server_port}/no-such-page-xyz"))
+        finally:
+            server.shutdown()
+
+    def test_given_tsconfig_style_alias_keys_when_scoped_then_they_resolve(self):
+        cfg = dict(self.cfg, aliases={"@lib/*": "src/lib/*"})
+        self.assertEqual(sweep.scope(self.repo, cfg, ["src/lib/i18n.ts"]), ["/en/cv"])
+
+    def test_given_a_root_of_the_whole_repository_when_loaded_then_it_is_refused(self):
+        (self.repo / sweep.CONFIG_FILE).write_text(json.dumps(dict(CONFIG, roots=["."])))
+        with self.assertRaises(SystemExit):
+            sweep.load_config(self.repo)
+
+    def test_given_a_non_ascii_page_when_scoped_then_it_is_found(self):
+        commit(self.repo, "src/pages/café.astro", "---\nimport Main from '../layouts/Main.astro';\n---\n")
+        self.assertIn("/café", sweep.scope(self.repo, self.cfg, ["src/components/Footer.astro"]))
+
+    def test_given_a_markdown_page_with_a_layout_when_the_layout_changes_then_the_page_is_reached(self):
+        commit(self.repo, "src/pages/notes.md", "---\nlayout: ../layouts/Main.astro\n---\n# Notes\n")
+        self.assertIn("/notes", sweep.scope(self.repo, self.cfg, ["src/components/Footer.astro"]))
+
+    def test_given_a_watched_symlink_when_fingerprinted_then_its_target_text_counts_not_the_target(self):
+        os.symlink("/etc/hosts", self.repo / "src/lib/link.ts")
+        first = sweep.fingerprint(self.repo, self.cfg)
+        os.remove(self.repo / "src/lib/link.ts"); os.symlink("/etc/passwd", self.repo / "src/lib/link.ts")
+        self.assertNotEqual(first, sweep.fingerprint(self.repo, self.cfg))
 
 
 class Check(unittest.TestCase):

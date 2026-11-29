@@ -35,6 +35,7 @@ import shlex
 import subprocess
 import sys
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
@@ -49,7 +50,9 @@ SOURCE_EXT = PAGE_EXT | {".ts", ".js", ".mjs", ".cjs", ".css", ".scss", ".json"}
 RESOLVE_EXT = ["", ".ts", ".tsx", ".js", ".mjs", ".jsx", ".astro", ".css", ".scss", ".md", ".mdx", ".vue", ".svelte", ".json",
                "/index.ts", "/index.js", "/index.astro"]
 IMPORT = re.compile(r"""(?:\bfrom|\bimport|@import|\brequire\()\s*\(?\s*['"]([^'"]+)['"]""")
+LAYOUT = re.compile(r"""^layout:\s*['"]?([^'"\s]+)""", re.M)  # Markdown pages name their layout in frontmatter
 HERE = Path(__file__).resolve().parent
+CHECKER_RULES = "sweep."  # a checker that crashed or a page that did not answer: never kept
 
 
 def git(repo, *args):
@@ -62,6 +65,9 @@ def load_config(repo):
         return None
     cfg = json.loads(path.read_text(encoding="utf-8"))
     cfg.setdefault("aliases", {}); cfg.setdefault("routes", {}); cfg.setdefault("skip", []); cfg.setdefault("extra", [])
+    bad = [r for r in cfg.get("roots", []) if r.strip("./") == "" or r.startswith(("/", ".."))]
+    if not cfg.get("roots") or bad:
+        raise SystemExit(f"{CONFIG_FILE}: roots must name source folders inside the repository, not {bad or 'nothing'}")
     return cfg
 
 
@@ -70,13 +76,24 @@ def watched(cfg, rel):
 
 
 def tree_files(repo):
-    return [f for f in git(repo, "ls-files", "-co", "--exclude-standard").splitlines() if (Path(repo) / f).is_file()]
+    names = git(repo, "ls-files", "-z", "-co", "--exclude-standard").split("\0")
+    return [f for f in names if f and (os.path.islink(Path(repo) / f) or (Path(repo) / f).is_file())]
 
 
 def fingerprint(repo, cfg):
+    """sha256 over each watched path, NUL, its bytes (a symlink: its target text, as git stores it), NUL.
+    The harness push hook recomputes this byte for byte; change both together."""
     h = hashlib.sha256()
     for rel in sorted(f for f in tree_files(repo) if watched(cfg, f)):
-        h.update(rel.encode() + b"\0" + (Path(repo) / rel).read_bytes() + b"\0")
+        path = Path(repo) / rel
+        h.update(rel.encode() + b"\0")
+        if os.path.islink(path):
+            h.update(os.readlink(path).encode())
+        else:
+            with open(path, "rb") as fh:
+                for chunk in iter(lambda: fh.read(1 << 16), b""):
+                    h.update(chunk)
+        h.update(b"\0")
     return h.hexdigest()
 
 
@@ -92,18 +109,24 @@ def _resolve(repo, src, spec, aliases):
     for ext in RESOLVE_EXT:
         p = Path(os.path.normpath(str(base) + ext))
         if p.is_file():
-            return p.relative_to(Path(repo).resolve()).as_posix() if p.is_absolute() else p.as_posix()
+            try:
+                return p.relative_to(Path(repo).resolve()).as_posix()
+            except ValueError:
+                return None  # resolves outside the repository
     return None
 
 
 def importers(repo, cfg):
     repo = Path(repo).resolve()
     rev = {}
+    # tsconfig-style keys ("@/*": "src/*") mean the same prefix as "@/": "src/".
+    aliases = {k[:-1] if k.endswith("/*") else k: v[:-1] if k.endswith("/*") and v.endswith("/*") else v for k, v in cfg["aliases"].items()}
     for rel in tree_files(repo):
-        if Path(rel).suffix not in SOURCE_EXT or not any(rel.startswith(r.rstrip("/") + "/") for r in cfg["roots"]):
+        if Path(rel).suffix not in SOURCE_EXT or os.path.islink(repo / rel) or not any(rel.startswith(r.rstrip("/") + "/") for r in cfg["roots"]):
             continue
-        for spec in IMPORT.findall((repo / rel).read_text(encoding="utf-8", errors="ignore")):
-            target = _resolve(repo, rel, spec, cfg["aliases"])
+        text = (repo / rel).read_text(encoding="utf-8", errors="ignore")
+        for spec in IMPORT.findall(text) + (LAYOUT.findall(text) if rel.endswith((".md", ".mdx")) else []):
+            target = _resolve(repo, rel, spec, aliases)
             if target:
                 rev.setdefault(target, set()).add(rel)
     return rev
@@ -142,10 +165,26 @@ def all_urls(repo, cfg):
     return sorted({u for rel in tree_files(repo) for u in page_urls(cfg, rel)})
 
 
+def resolve_base(repo, base):
+    """The base as a commit sha, so no ref name ever reaches git as an option."""
+    if base.startswith("-") or not re.fullmatch(r"[\w./@^~-]+", base):
+        raise SystemExit(f"refusing base {base!r}: not a plain ref name")
+    try:
+        return git(repo, "rev-parse", "--verify", "--quiet", "--end-of-options", base + "^{commit}").strip()
+    except subprocess.CalledProcessError:
+        raise SystemExit(f"base {base!r} is not a commit here; fetch it first")
+
+
 def changed_files(repo, base):
-    committed = git(repo, "diff", "--name-only", f"{base}...HEAD").splitlines()
-    pending = [line[3:].split(" -> ")[-1] for line in git(repo, "status", "--porcelain", "-uall").splitlines()]
-    return sorted(set(committed + pending))
+    committed = git(repo, "diff", "-z", "--name-only", f"{resolve_base(repo, base)}...HEAD").split("\0")
+    tokens, pending = git(repo, "status", "--porcelain", "-z", "-uall").split("\0"), []
+    while tokens:
+        t = tokens.pop(0)
+        if len(t) > 3:
+            pending.append(t[3:])
+            if "R" in t[:2] or "C" in t[:2]:
+                tokens.pop(0)  # a rename's or copy's source path follows
+    return sorted({f for f in committed + pending if f})
 
 
 def kept_key(f):
@@ -161,6 +200,9 @@ def new_failures(failures, kept):
 def load_baseline(repo):
     path = Path(repo) / BASELINE_FILE
     kept = json.loads(path.read_text(encoding="utf-8")).get("kept", []) if path.exists() else []
+    checker = [k for k in kept if str(k.get("rule", "")).startswith(CHECKER_RULES)]
+    if checker:
+        raise SystemExit(f"{BASELINE_FILE}: a checker error ({checker[0]['rule']}) cannot be kept; fix the run instead")
     missing = [k for k in kept if not k.get("reason")]
     if missing:
         raise SystemExit(f"{BASELINE_FILE}: every kept finding needs a reason; missing on {missing[0]}")
@@ -179,14 +221,15 @@ def slug(url):
     return url.strip("/").replace("/", "_") or "_home"
 
 
-def design_loop(cfg, jev=False):
+def design_loop(cfg, node="node"):
     script = find_script("design-review", "scripts/design-loop.mjs")
 
     def check(url, out):
         out = Path(out)
-        proc = subprocess.run(["node", str(script), cfg["base_url"].rstrip("/") + url, "--out", str(out)], capture_output=True, text=True)
         report = out / "design-loop.json"
-        if not report.exists():
+        report.unlink(missing_ok=True)  # an old report must never stand in for a crashed run
+        proc = subprocess.run([node, str(script), cfg["base_url"].rstrip("/") + url, "--out", str(out)], capture_output=True, text=True)
+        if proc.returncode not in (0, 1) or not report.exists():
             return [{"rule": "sweep.error", "element": "design-loop", "status": "fail", "detail": (proc.stderr or proc.stdout)[-400:]}]
         data = json.loads(report.read_text(encoding="utf-8"))
         return [{"rule": f["rule"], "element": str(f.get("evidence", {}).get("element") or f.get("evidence", {}).get("diagram") or ""),
@@ -200,7 +243,12 @@ def writing_gate(cfg, jev=False, audience=None):
 
     def check(url, out):
         Path(out).mkdir(parents=True, exist_ok=True)
-        html = urllib.request.urlopen(cfg["base_url"].rstrip("/") + url, timeout=30).read().decode("utf-8", "replace")
+        try:
+            html = urllib.request.urlopen(cfg["base_url"].rstrip("/") + url, timeout=30).read().decode("utf-8", "replace")
+        except urllib.error.HTTPError as error:
+            return {"errors": [f"sweep.http: {url} answered HTTP {error.code}"], "warnings": []}
+        except (urllib.error.URLError, OSError) as error:
+            return {"errors": [f"sweep.http: {url} did not answer ({error})"], "warnings": []}
         page = Path(out) / "page.html"
         page.write_text(html, encoding="utf-8")
         lang = (re.search(r"<html[^>]*\blang=[\"']?([a-z]{2})", html, re.I) or [None, "en"])[1].lower()
@@ -217,10 +265,11 @@ def writing_gate(cfg, jev=False, audience=None):
     return check
 
 
-def run(repo, cfg, urls, design, writing):
+def run(repo, cfg, urls, design, writing, mode="scoped"):
     repo = Path(repo)
     kept = load_baseline(repo)
     failures, pages = [], {}
+    started = fingerprint(repo, cfg)
     for url in urls:
         out = repo / OUT_DIR / "pages" / slug(url)
         found = design(url, out / "design")
@@ -229,9 +278,11 @@ def run(repo, cfg, urls, design, writing):
         fails += [dict(url=url, tool="writing", rule=e.split(":", 1)[0].strip(), element=e.split(":", 1)[-1].strip()) for e in gate.get("errors", [])]
         failures += fails
         pages[url] = {"failures": len(fails), "advisory": [f["rule"] for f in found if f.get("status") != "fail"], "warnings": gate.get("warnings", [])}
+    if fingerprint(repo, cfg) != started:
+        failures.append({"url": "*", "tool": "sweep", "rule": "sweep.changed", "element": "watched files changed during the sweep; run it again"})
     fresh = new_failures(failures, kept)
     evidence = {
-        "status": "fail" if fresh else "pass", "fingerprint": fingerprint(repo, cfg),
+        "status": "fail" if fresh else "pass", "fingerprint": started, "mode": mode,
         "at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "urls": urls,
         "new_failures": fresh, "kept": len(failures) - len(fresh), "pages": pages,
     }
@@ -245,7 +296,7 @@ def check(repo, base):
     cfg = load_config(repo)
     if cfg is None:
         return True, "no " + CONFIG_FILE + ": nothing to sweep"
-    touched = [f for f in git(repo, "diff", "--name-only", f"{base}...HEAD").splitlines() if watched(cfg, f)]
+    touched = [f for f in git(repo, "diff", "-z", "--name-only", f"{resolve_base(repo, base)}...HEAD").split("\0") if f and watched(cfg, f)]
     if not touched:
         return True, "no watched file changed since " + base
     hint = f"run `python3 {Path(__file__).resolve()} run --base {base}` and fix or keep what it finds"
@@ -253,6 +304,8 @@ def check(repo, base):
     if not path.exists():
         return False, f"{len(touched)} watched file(s) changed since {base} ({touched[0]}, ...) and no sweep ran; {hint}"
     evidence = json.loads(path.read_text(encoding="utf-8"))
+    if evidence.get("mode") not in ("scoped", "all"):
+        return False, f"the last sweep ran on hand-picked URLs (--url), which does not cover a change; {hint}"
     if evidence.get("fingerprint") != fingerprint(repo, cfg):
         return False, f"the last sweep ({evidence.get('at')}) is older than the current tree; {hint}"
     if evidence.get("status") != "pass":
@@ -265,6 +318,8 @@ def keep(repo, rule, reason, url=None, everywhere=False):
     """Move the last sweep's new failures of one rule into the baseline, each with the reason."""
     if not reason.strip():
         raise SystemExit("a kept finding needs a reason")
+    if rule.startswith(CHECKER_RULES):
+        raise SystemExit(f"{rule} means a checker crashed or a page did not answer; fix the run, it cannot be kept")
     repo = Path(repo)
     evidence = json.loads((repo / EVIDENCE).read_text(encoding="utf-8"))
     path = repo / BASELINE_FILE
@@ -274,7 +329,7 @@ def keep(repo, rule, reason, url=None, everywhere=False):
         if f["rule"] != rule or (url and f["url"] != url):
             continue
         entry = {"url": "*" if everywhere else f["url"], "rule": f["rule"], "element": f["element"], "reason": reason.strip()}
-        if not any(kept_key(k) == kept_key(entry) and k["url"] in ("*", entry["url"]) for k in data["kept"]):
+        if not any(kept_key(k) == kept_key(entry) and k.get("url", "*") in ("*", entry["url"]) for k in data["kept"]):
             data["kept"].append(entry)
             added += 1
     path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -298,6 +353,8 @@ def up(url):
     try:
         urllib.request.urlopen(url, timeout=3)
         return True
+    except urllib.error.HTTPError:
+        return True  # something answers, even if not with 200
     except Exception:
         return False
 
@@ -333,7 +390,10 @@ def stop(proc, base_url):
         proc.kill()
     # A package runner may start the server in a session of its own (pnpm does), so it outlives
     # the group. The port was free when this run started, so whatever listens there now is ours.
-    port = str(urllib.parse.urlsplit(base_url).port or 80)
+    port = urllib.parse.urlsplit(base_url).port
+    if port is None:
+        return  # no explicit port: never guess which local listener is ours
+    port = str(port)
     for _ in range(20):
         if not up(base_url):
             return
@@ -387,7 +447,8 @@ def main(argv=None):
         print("no page reached by the change")
     server = serve(repo, cfg, a.reuse_server) if urls else None
     try:
-        evidence = run(repo, cfg, urls, design=design_loop(cfg), writing=writing_gate(cfg, a.jev, a.audience))
+        evidence = run(repo, cfg, urls, design=design_loop(cfg), writing=writing_gate(cfg, a.jev, a.audience),
+                       mode="urls" if a.url else "all" if a.all else "scoped")
     finally:
         if server:
             stop(server, cfg["base_url"])

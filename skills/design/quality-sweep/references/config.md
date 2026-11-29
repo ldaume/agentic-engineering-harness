@@ -20,9 +20,9 @@ never swept and `check` passes, so a hook can run everywhere.
 
 | Key | Meaning |
 |---|---|
-| `roots` | Watched source trees. A change outside them and outside `extra` never asks for a sweep. |
+| `roots` | Watched source trees inside the repository (not `.`). A change outside them and outside `extra` never asks for a sweep. |
 | `pages_dir` | File-based routes: `index` maps to its folder, the extension is dropped. Pages are `.astro`, `.md`, `.mdx`, `.html`, `.svelte`, `.vue`, `.tsx`, `.jsx`; endpoints in `.ts` are not visited. |
-| `aliases` | Import aliases as in `tsconfig` paths. A key ending in `/` is a prefix. |
+| `aliases` | Import aliases as in `tsconfig` paths (`"@/*": "src/*"` works). A key ending in `/` is a prefix. |
 | `routes` | Sample URLs for a dynamic route, or URLs for a page whose path the file name does not give. A dynamic route without an entry is not visited. |
 | `skip` | Globs of page files never visited. |
 | `extra` | Files outside the import graph and the page files they feed. |
@@ -31,6 +31,6 @@ never swept and `check` passes, so a hook can run everywhere.
 | `writing` | Gate artifact type (`website_content` default), an optional facts file with the audience's terms, and the audience for `--jev`. |
 
 Import detection reads `import ... from`, `import "..."`, `@import` and
-`require()` with a regular expression. It does not evaluate code: a
+`require()` with a regular expression, plus a Markdown page's `layout:` in its frontmatter. It does not evaluate code: a
 computed import path or a glob import (`import.meta.glob`) is invisible, so
 the files it loads belong in an `extra` rule.
