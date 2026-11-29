@@ -52,7 +52,10 @@ RESOLVE_EXT = ["", ".ts", ".tsx", ".js", ".mjs", ".jsx", ".astro", ".css", ".scs
 IMPORT = re.compile(r"""(?:\bfrom|\bimport|@import|\brequire\()\s*\(?\s*['"]([^'"]+)['"]""")
 LAYOUT = re.compile(r"""^layout:\s*['"]?([^'"\s]+)""", re.M)  # Markdown pages name their layout in frontmatter
 HERE = Path(__file__).resolve().parent
-CHECKER_RULES = "sweep."  # a checker that crashed or a page that did not answer: never kept
+CHECKER_RULES = "sweep."
+# Rules about the phone width: no defect on a fixed layout such as an A4 one-pager (config `fixed`).
+RESPONSIVE = {"wcag.reflow", "wcag.overflow", "layout.phone"}
+DOCUMENT = "pdf:"  # a PDF in the pages folder: text gate only, since no DOM or browser view is reliable  # a checker that crashed or a page that did not answer: never kept
 
 
 def git(repo, *args):
@@ -134,6 +137,8 @@ def importers(repo, cfg):
 
 def page_urls(cfg, rel):
     pages = cfg["pages_dir"].rstrip("/") + "/"
+    if rel.startswith(pages) and rel.endswith(".pdf") and not any(fnmatch.fnmatch(rel, g) for g in cfg["skip"]):
+        return [DOCUMENT + rel]
     if not rel.startswith(pages) or Path(rel).suffix not in PAGE_EXT or any(fnmatch.fnmatch(rel, g) for g in cfg["skip"]):
         return []
     if rel in cfg["routes"]:
@@ -218,7 +223,7 @@ def find_script(skill, rel):
 
 
 def slug(url):
-    return url.strip("/").replace("/", "_") or "_home"
+    return url.replace(DOCUMENT, "pdf_").strip("/").replace("/", "_") or "_home"
 
 
 def design_loop(cfg, node="node"):
@@ -237,12 +242,37 @@ def design_loop(cfg, node="node"):
     return check
 
 
-def writing_gate(cfg, jev=False, audience=None):
+def guess_lang(text):
+    words = re.findall(r"[a-zäöüß]+", text.lower())
+    de = sum(w in {"und", "der", "die", "das", "ich", "mit", "für", "nicht", "ist", "zu"} for w in words)
+    en = sum(w in {"and", "the", "of", "i", "with", "for", "not", "is", "to", "that"} for w in words)
+    return "de" if de > en else "en"
+
+
+def writing_gate(cfg, jev=False, audience=None, repo="."):
     script = find_script("writing-core", "scripts/quality_gate.py")
     opts = cfg.get("writing", {})
 
+    def gate(cmd, path):
+        if opts.get("facts"):
+            cmd += ["--facts", opts["facts"]]
+        if jev:
+            cmd += ["--jev", "--audience", audience or opts.get("audience", "visitors of this site")]
+        proc = subprocess.run(cmd + [str(path)], capture_output=True, text=True)
+        try:
+            return json.loads(proc.stdout)
+        except ValueError:
+            return {"errors": ["sweep.error: writing gate did not run: " + (proc.stderr or proc.stdout)[-300:]], "warnings": []}
+
     def check(url, out):
         Path(out).mkdir(parents=True, exist_ok=True)
+        if url.startswith(DOCUMENT):
+            proc = subprocess.run(["pdftotext", "-layout", str(Path(repo) / url[len(DOCUMENT):]), "-"], capture_output=True, text=True)
+            if proc.returncode != 0 or not proc.stdout.strip():
+                return {"errors": [f"sweep.error: pdftotext could not read {url}: {proc.stderr[-200:]}"], "warnings": []}
+            text = Path(out) / "document.txt"
+            text.write_text(proc.stdout, encoding="utf-8")
+            return gate([sys.executable, str(script), "--artifact", opts.get("document_artifact", "prose"), "--lang", guess_lang(proc.stdout)], text)
         try:
             html = urllib.request.urlopen(cfg["base_url"].rstrip("/") + url, timeout=30).read().decode("utf-8", "replace")
         except urllib.error.HTTPError as error:
@@ -252,16 +282,7 @@ def writing_gate(cfg, jev=False, audience=None):
         page = Path(out) / "page.html"
         page.write_text(html, encoding="utf-8")
         lang = (re.search(r"<html[^>]*\blang=[\"']?([a-z]{2})", html, re.I) or [None, "en"])[1].lower()
-        cmd = [sys.executable, str(script), "--artifact", opts.get("artifact", "website_content"), "--html", "--lang", lang]
-        if opts.get("facts"):
-            cmd += ["--facts", opts["facts"]]
-        if jev:
-            cmd += ["--jev", "--audience", audience or opts.get("audience", "visitors of this site")]
-        proc = subprocess.run(cmd + [str(page)], capture_output=True, text=True)
-        try:
-            return json.loads(proc.stdout)
-        except ValueError:
-            return {"errors": ["sweep.error: writing gate did not run: " + (proc.stderr or proc.stdout)[-300:]], "warnings": []}
+        return gate([sys.executable, str(script), "--artifact", opts.get("artifact", "website_content"), "--html", "--lang", lang], page)
     return check
 
 
@@ -270,14 +291,18 @@ def run(repo, cfg, urls, design, writing, mode="scoped"):
     kept = load_baseline(repo)
     failures, pages = [], {}
     started = fingerprint(repo, cfg)
+    fixed = {u for rel in tree_files(repo) if any(fnmatch.fnmatch(rel, g) for g in cfg.get("fixed", [])) for u in page_urls(cfg, rel)}
     for url in urls:
         out = repo / OUT_DIR / "pages" / slug(url)
-        found = design(url, out / "design")
+        found = [] if url.startswith(DOCUMENT) else design(url, out / "design")
+        if url in fixed:
+            found = [dict(f, status="n/a: fixed layout") if f.get("rule") in RESPONSIVE else f for f in found]
         gate = writing(url, out / "writing")
         fails = [dict(f, url=url, tool="design") for f in found if f.get("status") == "fail"]
         fails += [dict(url=url, tool="writing", rule=e.split(":", 1)[0].strip(), element=e.split(":", 1)[-1].strip()) for e in gate.get("errors", [])]
         failures += fails
-        pages[url] = {"failures": len(fails), "advisory": [f["rule"] for f in found if f.get("status") != "fail"], "warnings": gate.get("warnings", [])}
+        pages[url] = {"failures": len(fails), "advisory": [f["rule"] for f in found if f.get("status") != "fail"], "warnings": gate.get("warnings", []),
+                      "design": "not run: PDF, so layout, contrast and screenshots are not checked" if url.startswith(DOCUMENT) else "ran"}
     if fingerprint(repo, cfg) != started:
         failures.append({"url": "*", "tool": "sweep", "rule": "sweep.changed", "element": "watched files changed during the sweep; run it again"})
     fresh = new_failures(failures, kept)
@@ -445,9 +470,9 @@ def main(argv=None):
         return 0
     if not urls:
         print("no page reached by the change")
-    server = serve(repo, cfg, a.reuse_server) if urls else None
+    server = serve(repo, cfg, a.reuse_server) if any(not u.startswith(DOCUMENT) for u in urls) else None
     try:
-        evidence = run(repo, cfg, urls, design=design_loop(cfg), writing=writing_gate(cfg, a.jev, a.audience),
+        evidence = run(repo, cfg, urls, design=design_loop(cfg), writing=writing_gate(cfg, a.jev, a.audience, repo),
                        mode="urls" if a.url else "all" if a.all else "scoped")
     finally:
         if server:
