@@ -70,6 +70,32 @@ def phone_only(finding, below=PHONE_MAX_PX):
     return bool(items) and all(phone(i) for i in items)
 
 
+# The known fix per rule, handed to the agent with each new failure so the fix loop applies it
+# instead of asking. A rule missing here needs judgment; content and brand choices are asked.
+REMEDIES = {
+    "layout.alignment": "put the cards on CSS subgrid (grid-row: span N; grid-template-rows: subgrid) so matching parts share rows",
+    "type.small-text": "raise the text to at least 12 px; if it no longer fits, cut content (ask which) rather than shrink it",
+    "type.widow": "text-wrap: balance on headings, text-wrap: pretty on copy; reword only if one long word remains",
+    "layout.edge-near-miss": "line the text edges up exactly: same padding, or pull chips out by border plus padding",
+    "type.scale-near-duplicate": "merge the two near sizes into one step of the type scale",
+    "wcag.contrast": "darken or lighten the token until the pair reaches 4.5:1 (3:1 for large text) in both schemes",
+    "wcag.targets": "give the target at least 24x24 px, or 24 px of space to its neighbors",
+    "wcag.non-text-contrast": "raise the border or icon color to 3:1 against its background",
+    "wcag.overflow": "let the content wrap or scroll inside its own box at that width",
+    "wcag.reflow": "let the layout reflow to one column at 320 px without horizontal scrolling",
+    "render.hidden-at-rest": "keep the content visible without scrolling or script; animate only transform and opacity",
+    "render.text-occluded": "move or resize the box that covers the text, or give it a lower stacking order",
+    "tell.glow": "drop the coloured glow; use a border or a plain shadow",
+    "tell.gradient": "replace the decorative gradient with a solid surface from the palette",
+    "tell.emoji-icons": "use the installed icon set or no icon",
+    "tell.centered": "left-align running text in a reading column; center only short, isolated elements",
+    "tell.ai-sparkle": "drop the sparkle or star icon; name what the feature does",
+    "tell.logo-wall": "replace the logo row with one named, checkable proof",
+    "design.color": "reduce to the palette's neutrals plus one accent used for emphasis",
+    "design.cta": "give the main action the one filled primary style; make the others links or secondary",
+    "design.balance": "spread the content across the grid or narrow the container",
+}
+
 DOCUMENT = "pdf:"  # a PDF in the pages folder: text gate only, since no DOM or browser view is reliable  # a checker that crashed or a page that did not answer: never kept
 
 
@@ -320,7 +346,7 @@ def run(repo, cfg, urls, design, writing, mode="scoped"):
                       "design": "not run: PDF, so layout, contrast and screenshots are not checked" if url.startswith(DOCUMENT) else "ran"}
     if fingerprint(repo, cfg) != started:
         failures.append({"url": "*", "tool": "sweep", "rule": "sweep.changed", "element": "watched files changed during the sweep; run it again"})
-    fresh = new_failures(failures, kept)
+    fresh = [dict(f, fix=REMEDIES.get(f["rule"])) for f in new_failures(failures, kept)]
     evidence = {
         "status": "fail" if fresh else "pass", "fingerprint": started, "mode": mode,
         "at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "urls": urls,
@@ -493,7 +519,7 @@ def main(argv=None):
         if server:
             stop(server, cfg["base_url"])
     for f in evidence["new_failures"]:
-        print(f"NEW {f['url']} {f['tool']} {f['rule']} {f['element']}")
+        print(f"NEW {f['url']} {f['tool']} {f['rule']} {f['element']}" + (f"\n    fix: {f['fix']}" if f.get("fix") else ""))
     warned = sum(len(p["warnings"]) for p in evidence["pages"].values())
     print(f"{evidence['status'].upper()}: {len(urls)} page(s), {len(evidence['new_failures'])} new failure(s), {evidence['kept']} kept, {warned} writing warning(s) to judge; {EVIDENCE}")
     return 1 if evidence["new_failures"] else 0

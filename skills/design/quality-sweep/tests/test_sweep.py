@@ -316,6 +316,21 @@ class Documents(unittest.TestCase):
         self.assertEqual(sweep.guess_lang("I build products and the teams that carry them over time."), "en")
 
 
+class Remedies(unittest.TestCase):
+    def test_given_a_new_failure_with_a_known_fix_when_swept_then_the_evidence_names_the_fix(self):
+        repo = make_repo()
+        found = [{"rule": "layout.alignment", "element": "article", "status": "fail"}, {"rule": "x.unknown", "element": "p", "status": "fail"}]
+        evidence = sweep.run(repo, sweep.load_config(repo), ["/"], design=lambda u, o: found, writing=lambda u, o: {"errors": [], "warnings": []})
+        fixes = {f["rule"]: f.get("fix") for f in evidence["new_failures"]}
+        self.assertIn("subgrid", fixes["layout.alignment"])
+        self.assertIsNone(fixes["x.unknown"])
+
+    def test_given_the_remedy_table_when_read_then_every_entry_is_a_rule_id_with_an_instruction(self):
+        for rule, fix in sweep.REMEDIES.items():
+            self.assertRegex(rule, r"^[a-z]+\.[a-z-]+$")
+            self.assertGreater(len(fix), 20, rule)
+
+
 class Check(unittest.TestCase):
     def setUp(self):
         self.repo = make_repo()

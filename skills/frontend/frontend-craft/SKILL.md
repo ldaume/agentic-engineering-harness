@@ -141,6 +141,19 @@ Avoid:
   animation (2.3.3), line height 1.5 and lines of at most 80 characters with
   no justified text (1.4.8), and a focus indicator of at least 2px with 3:1
   against its neighbors (2.4.13).
+- Layout and type defaults, applied when building or touching a screen,
+  because each one is a finding the design loop reports afterwards
+  (`design-web/references/baseline-css.md` for Baseline status):
+  - a row of repeated cards uses CSS subgrid, so matching parts (title,
+    value, tags, footer) share rows however many lines one of them takes;
+  - headings `text-wrap: balance`, running copy `text-wrap: pretty`;
+  - no visible text under 12 px, also in print views (12 px is 9 pt);
+  - no fixed height on a box that holds text; let the grid size it;
+  - chip and tag text lines up with the text above it (optical alignment:
+    pull the chip out by its border plus padding);
+  - one accent color for emphasis, one primary action per view.
+- Before push, run the quality sweep (`quality-sweep`) on every page the
+  change reaches, and fix what it finds in the same change.
 - Use icons from the installed icon system instead of emojis for UI controls.
 - Use stable dimensions for buttons, toolbars, rows, grids, counters, and
   dynamic labels.
