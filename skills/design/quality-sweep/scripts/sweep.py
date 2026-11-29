@@ -282,7 +282,9 @@ def design_loop(cfg, node="node"):
         if proc.returncode not in (0, 1) or not report.exists():
             return [{"rule": "sweep.error", "element": "design-loop", "status": "fail", "detail": (proc.stderr or proc.stdout)[-400:]}]
         data = json.loads(report.read_text(encoding="utf-8"))
-        found = [{"rule": f["rule"], "element": str(f.get("evidence", {}).get("element") or f.get("evidence", {}).get("diagram") or ""),
+        visual = (data.get("tiers") or {}).get("visual", "ran")
+        state = [] if visual == "ran" else [{"rule": "sweep.visual", "element": "", "status": "skipped", "detail": {"reason": visual}}]
+        found = state + [{"rule": f["rule"], "element": str(f.get("evidence", {}).get("element") or f.get("evidence", {}).get("diagram") or ""),
                   "status": f.get("status"), "detail": f.get("evidence", {})} for f in data.get("findings", []) if f.get("status") != "unsure"]
         # Questions neither Jev nor a model decided: the agent running the sweep opens the shots and judges.
         return found + [{"rule": u["rule"], "element": "", "status": "open", "detail": {"question": u.get("instructions", ""), "shots": u.get("shots", [])}}
@@ -337,12 +339,15 @@ def writing_gate(cfg, jev=False, audience=None, repo="."):
 def run(repo, cfg, urls, design, writing, mode="scoped"):
     repo = Path(repo)
     kept = load_baseline(repo)
-    failures, pages, open_questions = [], {}, []
+    failures, pages, open_questions, visual = [], {}, [], "ran"
     started = fingerprint(repo, cfg)
     fixed = {u for rel in tree_files(repo) if any(fnmatch.fnmatch(rel, g) for g in cfg.get("fixed", [])) for u in page_urls(cfg, rel)}
     for url in urls:
         out = repo / OUT_DIR / "pages" / slug(url)
         found = [] if url.startswith(DOCUMENT) else design(url, out / "design")
+        skipped = next((f for f in found if f.get("rule") == "sweep.visual"), None)
+        if skipped and visual == "ran":
+            visual = skipped["detail"]["reason"]
         if url in fixed:
             found = [dict(f, status="n/a: fixed layout") if f.get("rule") in RESPONSIVE or phone_only(f, cfg.get("fixed_width", PHONE_MAX_PX)) else f for f in found]
         gate = writing(url, out / "writing")
@@ -358,7 +363,7 @@ def run(repo, cfg, urls, design, writing, mode="scoped"):
     fresh = [dict(f, fix=REMEDIES.get(f["rule"])) for f in new_failures(failures, kept)]
     evidence = {
         "status": "fail" if fresh else "open" if open_questions else "pass", "fingerprint": started, "mode": mode,
-        "open": open_questions, "judged": [],
+        "open": open_questions, "judged": [], "visual": visual,
         "at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "urls": urls,
         "new_failures": fresh, "kept": len(failures) - len(fresh), "pages": pages,
     }
@@ -562,6 +567,8 @@ def main(argv=None):
             stop(server, cfg["base_url"])
     for f in evidence["new_failures"]:
         print(f"NEW {f['url']} {f['tool']} {f['rule']} {f['element']}" + (f"\n    fix: {f['fix']}" if f.get("fix") else ""))
+    if evidence["visual"] != "ran":
+        print(f"WARNING: Jev did not look at the screenshots ({evidence['visual']}); load the model key your harness provides and sweep again")
     for q in evidence["open"]:
         print(f"OPEN {q['url']} {q['rule']}: {q['question']}\n    look at: {', '.join(q['shots'])}")
     warned = sum(len(p["warnings"]) for p in evidence["pages"].values())

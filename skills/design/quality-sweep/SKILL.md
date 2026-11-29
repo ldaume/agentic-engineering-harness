@@ -19,6 +19,12 @@ themselves change, so both the scope and the schedule matter.
 Each step is the cheapest one that can still fail the page, so a later,
 costlier step never reviews what an earlier one already rejects.
 
+0. Load the model key your harness provides into the environment, without
+   printing it (for example `set -a; . <harness>/.env; set +a`): the design
+   loop reads `TYPESAFE_API_KEY` or a gateway key from the environment only.
+   Without one, Jev never sees the screenshots; the evidence records
+   `visual` as skipped and the run prints a warning. CI without a key relies
+   on the exact tiers on purpose.
 1. Build and serve the site on 127.0.0.1: `sweep.py run` runs the config's
    `build` and `serve` itself and refuses a server that already answers,
    because a server left running holds an old build and the sweep would pass

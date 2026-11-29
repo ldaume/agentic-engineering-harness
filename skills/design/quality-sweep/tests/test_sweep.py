@@ -367,6 +367,23 @@ class OpenQuestions(unittest.TestCase):
             sweep.judge(self.repo, "/", "tell.misaligned-cards", "pass", "")
 
 
+class VisualTier(unittest.TestCase):
+    def setUp(self):
+        self.repo = make_repo()
+        self.cfg = sweep.load_config(self.repo)
+        self.clean = lambda u, o: {"errors": [], "warnings": []}
+
+    def test_given_the_design_loop_skipped_its_screenshot_tier_when_swept_then_the_evidence_says_so(self):
+        design = lambda url, out: [{"rule": "sweep.visual", "element": "", "status": "skipped", "detail": {"reason": "skipped: no model key"}}]
+        evidence = sweep.run(self.repo, self.cfg, ["/", "/en/cv"], design=design, writing=self.clean)
+        self.assertEqual(evidence["visual"], "skipped: no model key")
+        self.assertEqual(evidence["status"], "pass")  # CI without a key still passes on the exact tiers
+
+    def test_given_the_screenshot_tier_ran_when_swept_then_the_evidence_says_ran(self):
+        evidence = sweep.run(self.repo, self.cfg, ["/"], design=lambda u, o: [], writing=self.clean)
+        self.assertEqual(evidence["visual"], "ran")
+
+
 class Check(unittest.TestCase):
     def setUp(self):
         self.repo = make_repo()
