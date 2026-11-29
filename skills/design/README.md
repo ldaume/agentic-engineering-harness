@@ -17,6 +17,7 @@ build and how to verify it; `frontend-craft` builds the screen, and the
 | [design-slides](./design-slides/SKILL.md) | decision decks, assertion-evidence slides, builds, architecture and system diagrams |
 | [design-systems](./design-systems/SKILL.md) | design tokens (DTCG 2025.10), components specs, theming, contrast gate, governance |
 | [design-review](./design-review/SKILL.md) | UX and accessibility audits, findings format, Playwright and axe verification |
+| [quality-sweep](./quality-sweep/SKILL.md) | design loop and writing gate on every page a change reaches, kept-findings baseline, evidence for push hooks and CI |
 
 ## Evidence
 

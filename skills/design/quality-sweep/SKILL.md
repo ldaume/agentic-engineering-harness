@@ -1,0 +1,102 @@
+---
+name: quality-sweep
+description: Use whenever a change to a website or web app is about to be pushed or merged, and on a schedule for the whole site - runs the design loop and the writing gate on every page the change reaches (pages, shared components, layouts, tokens, content), compares with the kept findings, and leaves evidence a push hook or CI step checks (Quality-Sweep, Seiten prüfen vor dem Merge, kompletter Site-Check). Not for a single ad hoc audit, which design-review owns.
+license: MIT
+metadata:
+  vocabulary: design-core
+---
+
+# Quality Sweep
+
+Run the design and writing checks on every page a change reaches, not only
+the files it touched, and refuse the push while a new failure stands. A token
+or layout change sits in one CSS file and alters every page, and a page no
+change ever touched still drifts as content, dependencies and the checks
+themselves change, so both the scope and the schedule matter.
+
+## Order
+
+Each step is the cheapest one that can still fail the page, so a later,
+costlier step never reviews what an earlier one already rejects.
+
+1. Build and serve the site on 127.0.0.1: `sweep.py run` runs the config's
+   `build` and `serve` itself and refuses a server that already answers,
+   because a server left running holds an old build and the sweep would pass
+   it (a first trial on a real site did exactly that).
+2. Per page in scope: the design loop of `design-review`
+   (`scripts/design-loop.mjs`: DOM tells, reading audit, Jev on screenshots,
+   a vision model only where Jev is unsure).
+3. Per page: the writing gate of `writing-core` on the served HTML, in the
+   page's own language; `--jev` adds the advisory tier for public text.
+4. Compare with `quality-sweep-baseline.json`; any failure not kept there
+   fails the run.
+5. Read what the scripts cannot decide: writing warnings, advisory design
+   findings, and figures (`plain-numbers` when the page carries metrics).
+6. Fix, or keep a finding with its reason, and sweep again until it passes.
+7. Before merging a material change, one fresh-context review
+   (`review-rounds` or `grill-harness-with-docs` where installed), because a
+   summed metric or a claim that overstates the record passes every script.
+
+## Scope
+
+`python3 scripts/sweep.py scope --base origin/main` prints the URLs a change
+reaches; `run` takes the same flags.
+
+- A changed page reaches its own URL.
+- A changed component, layout, style or module reaches every page that
+  imports it, followed transitively through relative imports and the
+  configured aliases. Tokens and global CSS therefore reach every page.
+- A file outside the import graph (content collections, data) reaches the
+  pages a config `extra` rule maps it to.
+- A dynamic route is swept through its configured sample URLs.
+- A changed `.quality-sweep.json` reaches every page, because it decides
+  what a page is.
+- `run --all` sweeps every page: weekly and before a release, so drift that
+  no diff causes is found.
+
+## Baseline
+
+`quality-sweep-baseline.json` (tracked) holds the findings kept on purpose:
+
+```json
+{"kept": [{"url": "/cv", "rule": "wcag.targets", "element": "a.title", "reason": "truncated inline link, WCAG 2.5.8 inline exception"}]}
+```
+
+`sweep.py keep --rule <rule> --reason "<why>" [--url /path] [--everywhere]`
+moves the last run's new failures of one rule there and updates that run's
+verdict, so nobody copies selectors by hand and no page is swept twice; `--everywhere` writes one entry per element for every URL,
+for a shared component. A finding matches on rule and element (the selector, or the writing error
+text), never on a Jev score, because Jev's confidence moves between runs.
+`url` is a path or `*`. A kept finding without a reason stops the run. Keep
+only what a person decided; a finding that is merely annoying gets fixed.
+
+## Evidence and gates
+
+`run` writes `.quality-sweep/evidence.json` (ignored by git): status, new
+failures, warnings per page, and a fingerprint of every watched file.
+`sweep.py check --base origin/main` exits 1 when watched files changed since
+the base and no passing sweep matches the current tree. Wire it in two
+places, because each catches what the other misses:
+
+- a pre-push hook in the agent harness (on `git push` and the merge
+  commands), so the agent fixes findings while it still has the context;
+- a required CI job that runs `sweep.py run --base origin/main` on the pull
+  request, which holds for every author and host. Without a Jev key the
+  design loop runs its exact tiers only, so CI gates the deterministic part
+  and the hook carries the visual one.
+
+## Load when
+
+- `references/config.md` - setting up `.quality-sweep.json` for a repository
+  or changing what it watches.
+
+## Maintaining
+
+`tests/test_sweep.py` covers scope, baseline, evidence and `check` against a
+throwaway git repository, with the design loop and writing gate stubbed.
+
+## Done when
+
+`sweep.py check` passes for the branch, every kept finding has a reason, the
+writing warnings and advisory findings were read, and a page the scope could
+not reach (a dynamic route without samples) is named.

@@ -1,0 +1,402 @@
+#!/usr/bin/env python3
+"""Quality sweep: run the design loop and the writing gate on every page a change reaches.
+
+    sweep.py scope [--base REF | --all]          print the URLs a change reaches
+    sweep.py run   [--base REF | --all | --url /path ...] [--jev] [--audience TEXT]
+    sweep.py keep  --rule RULE --reason TEXT [--url /path] [--everywhere]
+                                                  move the last run's new failures of RULE into
+                                                  the baseline with the reason
+    sweep.py check [--base REF]                   exit 1 when watched files changed and no
+                                                  passing sweep covers the current tree
+
+Scope follows impact, not the diff: a changed page reaches its own URL, a changed component,
+layout, style or module reaches every page that imports it (relative imports and configured
+aliases, followed transitively), and a file outside the import graph (content, data) reaches
+the pages a config rule maps it to. Dynamic routes are swept through their configured sample
+URLs. Config: `.quality-sweep.json` at the repository root (see references/config.md).
+
+`run` builds and serves the site itself (the configured `build` and `serve`) and stops the
+server afterwards; it refuses when something already answers at `base_url`, because a server
+left running holds an old build (`--reuse-server` when you started it for this very tree). Each page gets the design
+loop (design-review) and the writing gate (writing-core); failing design findings and writing
+errors are compared with the kept findings in `quality-sweep-baseline.json`, and any finding
+not kept there fails the run. Writing warnings and advisory design findings are listed for a
+person to judge and never fail it. Evidence goes to `.quality-sweep/evidence.json` with a
+fingerprint of every watched file, so `check` can tell whether it still covers the tree.
+Exit code 1 on a new failure.
+"""
+import argparse
+import fnmatch
+import hashlib
+import json
+import os
+import re
+import shlex
+import subprocess
+import sys
+import time
+import urllib.parse
+import urllib.request
+from datetime import datetime, timezone
+from pathlib import Path
+
+CONFIG_FILE = ".quality-sweep.json"
+BASELINE_FILE = "quality-sweep-baseline.json"
+OUT_DIR = ".quality-sweep"
+EVIDENCE = OUT_DIR + "/evidence.json"
+PAGE_EXT = {".astro", ".md", ".mdx", ".html", ".svelte", ".vue", ".tsx", ".jsx"}
+SOURCE_EXT = PAGE_EXT | {".ts", ".js", ".mjs", ".cjs", ".css", ".scss", ".json"}
+RESOLVE_EXT = ["", ".ts", ".tsx", ".js", ".mjs", ".jsx", ".astro", ".css", ".scss", ".md", ".mdx", ".vue", ".svelte", ".json",
+               "/index.ts", "/index.js", "/index.astro"]
+IMPORT = re.compile(r"""(?:\bfrom|\bimport|@import|\brequire\()\s*\(?\s*['"]([^'"]+)['"]""")
+HERE = Path(__file__).resolve().parent
+
+
+def git(repo, *args):
+    return subprocess.run(["git", *args], cwd=repo, check=True, capture_output=True, text=True).stdout
+
+
+def load_config(repo):
+    path = Path(repo) / CONFIG_FILE
+    if not path.exists():
+        return None
+    cfg = json.loads(path.read_text(encoding="utf-8"))
+    cfg.setdefault("aliases", {}); cfg.setdefault("routes", {}); cfg.setdefault("skip", []); cfg.setdefault("extra", [])
+    return cfg
+
+
+def watched(cfg, rel):
+    return any(rel == r or rel.startswith(r.rstrip("/") + "/") for r in cfg["roots"]) or any(fnmatch.fnmatch(rel, e["glob"]) for e in cfg["extra"])
+
+
+def tree_files(repo):
+    return [f for f in git(repo, "ls-files", "-co", "--exclude-standard").splitlines() if (Path(repo) / f).is_file()]
+
+
+def fingerprint(repo, cfg):
+    h = hashlib.sha256()
+    for rel in sorted(f for f in tree_files(repo) if watched(cfg, f)):
+        h.update(rel.encode() + b"\0" + (Path(repo) / rel).read_bytes() + b"\0")
+    return h.hexdigest()
+
+
+def _resolve(repo, src, spec, aliases):
+    spec = spec.split("?")[0]
+    if spec.startswith("."):
+        base = (Path(repo) / src).parent / spec
+    else:
+        hit = next((a for a in sorted(aliases, key=len, reverse=True) if spec == a or (a.endswith("/") and spec.startswith(a))), None)
+        if hit is None:
+            return None
+        base = Path(repo) / aliases[hit] / spec[len(hit):] if hit.endswith("/") else Path(repo) / aliases[hit]
+    for ext in RESOLVE_EXT:
+        p = Path(os.path.normpath(str(base) + ext))
+        if p.is_file():
+            return p.relative_to(Path(repo).resolve()).as_posix() if p.is_absolute() else p.as_posix()
+    return None
+
+
+def importers(repo, cfg):
+    repo = Path(repo).resolve()
+    rev = {}
+    for rel in tree_files(repo):
+        if Path(rel).suffix not in SOURCE_EXT or not any(rel.startswith(r.rstrip("/") + "/") for r in cfg["roots"]):
+            continue
+        for spec in IMPORT.findall((repo / rel).read_text(encoding="utf-8", errors="ignore")):
+            target = _resolve(repo, rel, spec, cfg["aliases"])
+            if target:
+                rev.setdefault(target, set()).add(rel)
+    return rev
+
+
+def page_urls(cfg, rel):
+    pages = cfg["pages_dir"].rstrip("/") + "/"
+    if not rel.startswith(pages) or Path(rel).suffix not in PAGE_EXT or any(fnmatch.fnmatch(rel, g) for g in cfg["skip"]):
+        return []
+    if rel in cfg["routes"]:
+        return list(cfg["routes"][rel])
+    parts = list(Path(rel[len(pages):]).with_suffix("").parts)
+    if any("[" in p for p in parts):
+        return []  # dynamic route without configured samples: nothing to visit
+    if parts and parts[-1] == "index":
+        parts.pop()
+    return ["/" + "/".join(parts)]
+
+
+def scope(repo, cfg, changed):
+    if CONFIG_FILE in changed:
+        return all_urls(repo, cfg)  # the config decides what a page is, so every page is in question
+    rev = importers(repo, cfg)
+    seen, todo = set(), [c for c in changed if watched(cfg, c)]
+    for c in changed:
+        todo += [p for e in cfg["extra"] if fnmatch.fnmatch(c, e["glob"]) for p in e["pages"]]
+    while todo:
+        x = todo.pop()
+        if x not in seen:
+            seen.add(x)
+            todo += rev.get(x, ())
+    return sorted({u for rel in seen for u in page_urls(cfg, rel)})
+
+
+def all_urls(repo, cfg):
+    return sorted({u for rel in tree_files(repo) for u in page_urls(cfg, rel)})
+
+
+def changed_files(repo, base):
+    committed = git(repo, "diff", "--name-only", f"{base}...HEAD").splitlines()
+    pending = [line[3:].split(" -> ")[-1] for line in git(repo, "status", "--porcelain", "-uall").splitlines()]
+    return sorted(set(committed + pending))
+
+
+def kept_key(f):
+    return f.get("rule", ""), f.get("element", "")
+
+
+def new_failures(failures, kept):
+    def is_kept(f):
+        return any(kept_key(k) == kept_key(f) and k.get("url", "*") in ("*", f["url"]) for k in kept)
+    return [f for f in failures if not is_kept(f)]
+
+
+def load_baseline(repo):
+    path = Path(repo) / BASELINE_FILE
+    kept = json.loads(path.read_text(encoding="utf-8")).get("kept", []) if path.exists() else []
+    missing = [k for k in kept if not k.get("reason")]
+    if missing:
+        raise SystemExit(f"{BASELINE_FILE}: every kept finding needs a reason; missing on {missing[0]}")
+    return kept
+
+
+def find_script(skill, rel):
+    # Flat Skill store (~/.agents/skills/<name>) or the catalog (skills/<family>/<name>).
+    for root in [HERE.parents[1], *HERE.parents[2].glob("*")]:
+        if (root / skill / rel).is_file():
+            return root / skill / rel
+    raise SystemExit(f"{skill}/{rel} not found beside this Skill; install {skill}")
+
+
+def slug(url):
+    return url.strip("/").replace("/", "_") or "_home"
+
+
+def design_loop(cfg, jev=False):
+    script = find_script("design-review", "scripts/design-loop.mjs")
+
+    def check(url, out):
+        out = Path(out)
+        proc = subprocess.run(["node", str(script), cfg["base_url"].rstrip("/") + url, "--out", str(out)], capture_output=True, text=True)
+        report = out / "design-loop.json"
+        if not report.exists():
+            return [{"rule": "sweep.error", "element": "design-loop", "status": "fail", "detail": (proc.stderr or proc.stdout)[-400:]}]
+        data = json.loads(report.read_text(encoding="utf-8"))
+        return [{"rule": f["rule"], "element": str(f.get("evidence", {}).get("element") or f.get("evidence", {}).get("diagram") or ""),
+                 "status": f.get("status"), "detail": f.get("evidence", {})} for f in data.get("findings", [])]
+    return check
+
+
+def writing_gate(cfg, jev=False, audience=None):
+    script = find_script("writing-core", "scripts/quality_gate.py")
+    opts = cfg.get("writing", {})
+
+    def check(url, out):
+        Path(out).mkdir(parents=True, exist_ok=True)
+        html = urllib.request.urlopen(cfg["base_url"].rstrip("/") + url, timeout=30).read().decode("utf-8", "replace")
+        page = Path(out) / "page.html"
+        page.write_text(html, encoding="utf-8")
+        lang = (re.search(r"<html[^>]*\blang=[\"']?([a-z]{2})", html, re.I) or [None, "en"])[1].lower()
+        cmd = [sys.executable, str(script), "--artifact", opts.get("artifact", "website_content"), "--html", "--lang", lang]
+        if opts.get("facts"):
+            cmd += ["--facts", opts["facts"]]
+        if jev:
+            cmd += ["--jev", "--audience", audience or opts.get("audience", "visitors of this site")]
+        proc = subprocess.run(cmd + [str(page)], capture_output=True, text=True)
+        try:
+            return json.loads(proc.stdout)
+        except ValueError:
+            return {"errors": ["sweep.error: writing gate did not run: " + (proc.stderr or proc.stdout)[-300:]], "warnings": []}
+    return check
+
+
+def run(repo, cfg, urls, design, writing):
+    repo = Path(repo)
+    kept = load_baseline(repo)
+    failures, pages = [], {}
+    for url in urls:
+        out = repo / OUT_DIR / "pages" / slug(url)
+        found = design(url, out / "design")
+        gate = writing(url, out / "writing")
+        fails = [dict(f, url=url, tool="design") for f in found if f.get("status") == "fail"]
+        fails += [dict(url=url, tool="writing", rule=e.split(":", 1)[0].strip(), element=e.split(":", 1)[-1].strip()) for e in gate.get("errors", [])]
+        failures += fails
+        pages[url] = {"failures": len(fails), "advisory": [f["rule"] for f in found if f.get("status") != "fail"], "warnings": gate.get("warnings", [])}
+    fresh = new_failures(failures, kept)
+    evidence = {
+        "status": "fail" if fresh else "pass", "fingerprint": fingerprint(repo, cfg),
+        "at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "urls": urls,
+        "new_failures": fresh, "kept": len(failures) - len(fresh), "pages": pages,
+    }
+    (repo / OUT_DIR).mkdir(exist_ok=True)
+    (repo / OUT_DIR / ".gitignore").write_text("*\n")
+    (repo / EVIDENCE).write_text(json.dumps(evidence, indent=2, ensure_ascii=False), encoding="utf-8")
+    return evidence
+
+
+def check(repo, base):
+    cfg = load_config(repo)
+    if cfg is None:
+        return True, "no " + CONFIG_FILE + ": nothing to sweep"
+    touched = [f for f in git(repo, "diff", "--name-only", f"{base}...HEAD").splitlines() if watched(cfg, f)]
+    if not touched:
+        return True, "no watched file changed since " + base
+    hint = f"run `python3 {Path(__file__).resolve()} run --base {base}` and fix or keep what it finds"
+    path = Path(repo) / EVIDENCE
+    if not path.exists():
+        return False, f"{len(touched)} watched file(s) changed since {base} ({touched[0]}, ...) and no sweep ran; {hint}"
+    evidence = json.loads(path.read_text(encoding="utf-8"))
+    if evidence.get("fingerprint") != fingerprint(repo, cfg):
+        return False, f"the last sweep ({evidence.get('at')}) is older than the current tree; {hint}"
+    if evidence.get("status") != "pass":
+        first = (evidence.get("new_failures") or [{}])[0]
+        return False, f"the last sweep found {len(evidence.get('new_failures', []))} new failure(s), first {first.get('url')} {first.get('rule')} {first.get('element')}; fix them or keep them with a reason in {BASELINE_FILE}"
+    return True, f"sweep at {evidence['at']} covers the current tree"
+
+
+def keep(repo, rule, reason, url=None, everywhere=False):
+    """Move the last sweep's new failures of one rule into the baseline, each with the reason."""
+    if not reason.strip():
+        raise SystemExit("a kept finding needs a reason")
+    repo = Path(repo)
+    evidence = json.loads((repo / EVIDENCE).read_text(encoding="utf-8"))
+    path = repo / BASELINE_FILE
+    data = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"kept": []}
+    added = 0
+    for f in evidence["new_failures"]:
+        if f["rule"] != rule or (url and f["url"] != url):
+            continue
+        entry = {"url": "*" if everywhere else f["url"], "rule": f["rule"], "element": f["element"], "reason": reason.strip()}
+        if not any(kept_key(k) == kept_key(entry) and k["url"] in ("*", entry["url"]) for k in data["kept"]):
+            data["kept"].append(entry)
+            added += 1
+    path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    # Keeping changes no page, so the sweep stands; only its verdict moves.
+    before = len(evidence["new_failures"])
+    evidence["new_failures"] = new_failures(evidence["new_failures"], data["kept"])
+    evidence["kept"] += before - len(evidence["new_failures"])
+    evidence["status"] = "fail" if evidence["new_failures"] else "pass"
+    (repo / EVIDENCE).write_text(json.dumps(evidence, indent=2, ensure_ascii=False), encoding="utf-8")
+    return added
+
+
+def default_base(repo):
+    try:
+        return git(repo, "rev-parse", "--abbrev-ref", "origin/HEAD").strip()
+    except subprocess.CalledProcessError:
+        return "origin/main"
+
+
+def up(url):
+    try:
+        urllib.request.urlopen(url, timeout=3)
+        return True
+    except Exception:
+        return False
+
+
+def serve(repo, cfg, reuse=False):
+    """Build and serve the site for this run only: a server that already answers may hold an old build."""
+    if up(cfg["base_url"]):
+        if reuse:
+            return None
+        raise SystemExit(f"something already answers at {cfg['base_url']}; it may serve an old build. Stop it, or pass "
+                         "--reuse-server when you built and started it for exactly this tree")
+    if not cfg.get("serve"):
+        raise SystemExit(f"nothing answers at {cfg['base_url']} and the config has no serve command")
+    if cfg.get("build"):
+        subprocess.run(shlex.split(cfg["build"]), cwd=repo, check=True)
+    proc = subprocess.Popen(shlex.split(cfg["serve"]), cwd=repo, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    for _ in range(120):
+        if up(cfg["base_url"]):
+            return proc
+        time.sleep(0.5)
+    stop(proc, cfg["base_url"])
+    raise SystemExit(f"the serve command did not answer at {cfg['base_url']} within 60 s")
+
+
+def stop(proc, base_url):
+    try:
+        os.killpg(proc.pid, 15)  # the serve command's whole session
+    except OSError:
+        proc.terminate()
+    try:
+        proc.wait(timeout=10)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+    # A package runner may start the server in a session of its own (pnpm does), so it outlives
+    # the group. The port was free when this run started, so whatever listens there now is ours.
+    port = str(urllib.parse.urlsplit(base_url).port or 80)
+    for _ in range(20):
+        if not up(base_url):
+            return
+        try:
+            pids = subprocess.run(["lsof", "-ti", "tcp:" + port, "-sTCP:LISTEN"], capture_output=True, text=True).stdout.split()
+        except OSError:
+            break  # no lsof (a CI container ends with the job anyway)
+        for pid in pids:
+            try:
+                os.kill(int(pid), 15)
+            except (OSError, ValueError):
+                pass
+        time.sleep(0.5)
+    if up(base_url):
+        print(f"warning: the server still answers at {base_url}; stop it before the next sweep", file=sys.stderr)
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    p.add_argument("command", choices=["scope", "run", "check", "keep"])
+    p.add_argument("--rule", help="keep: the rule whose new failures move into the baseline")
+    p.add_argument("--reason", help="keep: why they stay; required")
+    p.add_argument("--everywhere", action="store_true", help="keep: one entry per element for every URL")
+    p.add_argument("--base")
+    p.add_argument("--all", action="store_true")
+    p.add_argument("--url", action="append", default=[])
+    p.add_argument("--jev", action="store_true", help="advisory Jev tier of the writing gate (the design loop uses Jev whenever a key is set)")
+    p.add_argument("--audience")
+    p.add_argument("--repo", default=".")
+    p.add_argument("--reuse-server", action="store_true", help="sweep a server you started for exactly this tree instead of building")
+    a = p.parse_args(argv)
+    repo = Path(git(a.repo, "rev-parse", "--show-toplevel").strip())
+    base = a.base or default_base(repo)
+    if a.command == "check":
+        ok, message = check(repo, base)
+        print(("OK: " if ok else "QUALITY SWEEP MISSING: ") + message)
+        return 0 if ok else 1
+    if a.command == "keep":
+        if not a.rule:
+            raise SystemExit("keep needs --rule and --reason")
+        print(f"kept {keep(repo, a.rule, a.reason or '', a.url[0] if a.url else None, a.everywhere)} finding(s) in {BASELINE_FILE}")
+        return 0
+    cfg = load_config(repo)
+    if cfg is None:
+        raise SystemExit(f"no {CONFIG_FILE} in {repo}")
+    urls = a.url or (all_urls(repo, cfg) if a.all else scope(repo, cfg, changed_files(repo, base)))
+    if a.command == "scope":
+        print("\n".join(urls))
+        return 0
+    if not urls:
+        print("no page reached by the change")
+    server = serve(repo, cfg, a.reuse_server) if urls else None
+    try:
+        evidence = run(repo, cfg, urls, design=design_loop(cfg), writing=writing_gate(cfg, a.jev, a.audience))
+    finally:
+        if server:
+            stop(server, cfg["base_url"])
+    for f in evidence["new_failures"]:
+        print(f"NEW {f['url']} {f['tool']} {f['rule']} {f['element']}")
+    warned = sum(len(p["warnings"]) for p in evidence["pages"].values())
+    print(f"{evidence['status'].upper()}: {len(urls)} page(s), {len(evidence['new_failures'])} new failure(s), {evidence['kept']} kept, {warned} writing warning(s) to judge; {EVIDENCE}")
+    return 1 if evidence["new_failures"] else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

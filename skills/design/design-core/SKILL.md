@@ -31,6 +31,7 @@ deliverables.
 | tokens, components, theming, component specs | `design-systems` | - |
 | audit or critique of an existing UI, flow, deck | `design-review` | the artifact's owner |
 | building or polishing the screen in code | `frontend-craft` | the owner that decided it |
+| checking every page a change reaches before push or merge | `quality-sweep` | `design-review`, `writing-core` |
 
 Implementing the result is `frontend-craft`'s job; this family decides what to
 build and how to verify it. Words on the screen, slide, or page belong to

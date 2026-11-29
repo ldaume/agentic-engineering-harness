@@ -1,0 +1,227 @@
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import sweep  # noqa: E402
+
+CONFIG = {
+    "roots": ["src"],
+    "pages_dir": "src/pages",
+    "aliases": {"@lib/": "src/lib/"},
+    "routes": {"src/pages/project/[slug].astro": ["/project/one"]},
+    "skip": ["src/pages/api/**"],
+    "extra": [{"glob": "content/projects/**", "pages": ["src/pages/project/[slug].astro"]}],
+    "base_url": "http://127.0.0.1:4399",
+}
+
+FILES = {
+    "src/layouts/Main.astro": "---\nimport Footer from '../components/Footer.astro';\n---\n",
+    "src/components/Footer.astro": "<footer/>",
+    "src/components/Card.astro": "---\nimport { t } from '@lib/i18n';\n---\n",
+    "src/lib/i18n.ts": "export const t = 1;\n",
+    "src/pages/index.astro": "---\nimport Main from '../layouts/Main.astro';\n---\n",
+    "src/pages/en/cv.astro": "---\nimport Main from '../../layouts/Main.astro';\nimport Card from '../../components/Card.astro';\n---\n",
+    "src/pages/project/[slug].astro": "---\nimport Main from '../../layouts/Main.astro';\n---\n",
+    "src/pages/api/search.ts": "export const POST = 1;\n",
+    "content/projects/one.md": "# One\n",
+    "README.md": "readme\n",
+}
+
+
+def git(repo, *args):
+    return subprocess.run(["git", *args], cwd=repo, check=True, capture_output=True, text=True).stdout
+
+
+def make_repo():
+    repo = Path(tempfile.mkdtemp())
+    for name, body in FILES.items():
+        (repo / name).parent.mkdir(parents=True, exist_ok=True)
+        (repo / name).write_text(body)
+    (repo / sweep.CONFIG_FILE).write_text(json.dumps(CONFIG))
+    git(repo, "init", "-q", "-b", "main")
+    git(repo, "-c", "user.email=t@example.com", "-c", "user.name=t", "add", "-A")
+    git(repo, "-c", "user.email=t@example.com", "-c", "user.name=t", "commit", "-qm", "base")
+    return repo
+
+
+def commit(repo, name, body):
+    (repo / name).parent.mkdir(parents=True, exist_ok=True)
+    (repo / name).write_text(body)
+    git(repo, "add", "-A")
+    git(repo, "-c", "user.email=t@example.com", "-c", "user.name=t", "commit", "-qm", "change")
+
+
+class Scope(unittest.TestCase):
+    def setUp(self):
+        self.repo = make_repo()
+        self.cfg = sweep.load_config(self.repo)
+
+    def test_given_a_changed_page_when_scoped_then_only_that_url(self):
+        self.assertEqual(sweep.scope(self.repo, self.cfg, ["src/pages/en/cv.astro"]), ["/en/cv"])
+
+    def test_given_a_shared_component_when_scoped_then_every_page_that_imports_it(self):
+        self.assertEqual(sweep.scope(self.repo, self.cfg, ["src/components/Footer.astro"]), ["/", "/en/cv", "/project/one"])
+
+    def test_given_an_aliased_module_when_scoped_then_pages_importing_it_through_the_alias(self):
+        self.assertEqual(sweep.scope(self.repo, self.cfg, ["src/lib/i18n.ts"]), ["/en/cv"])
+
+    def test_given_content_outside_the_import_graph_when_scoped_then_the_mapped_pages_with_their_samples(self):
+        self.assertEqual(sweep.scope(self.repo, self.cfg, ["content/projects/one.md"]), ["/project/one"])
+
+    def test_given_an_unwatched_file_when_scoped_then_nothing(self):
+        self.assertEqual(sweep.scope(self.repo, self.cfg, ["README.md"]), [])
+
+    def test_given_a_changed_sweep_config_when_scoped_then_every_page(self):
+        self.assertEqual(sweep.scope(self.repo, self.cfg, [sweep.CONFIG_FILE]), ["/", "/en/cv", "/project/one"])
+
+    def test_given_all_when_scoped_then_every_html_page_and_no_skipped_route(self):
+        self.assertEqual(sweep.all_urls(self.repo, self.cfg), ["/", "/en/cv", "/project/one"])
+
+
+class Baseline(unittest.TestCase):
+    FAIL = {"url": "/cv", "tool": "design", "rule": "wcag.targets", "element": "a.cv"}
+
+    def test_given_a_kept_finding_when_compared_then_it_is_not_new(self):
+        kept = [{"rule": "wcag.targets", "element": "a.cv", "url": "/cv", "reason": "inline link"}]
+        self.assertEqual(sweep.new_failures([self.FAIL], kept), [])
+
+    def test_given_a_kept_finding_for_every_url_when_compared_then_it_is_not_new_anywhere(self):
+        kept = [{"rule": "wcag.targets", "element": "a.cv", "url": "*", "reason": "inline link"}]
+        self.assertEqual(sweep.new_failures([dict(self.FAIL, url="/en/cv")], kept), [])
+
+    def test_given_a_finding_on_another_element_when_compared_then_it_is_new(self):
+        kept = [{"rule": "wcag.targets", "element": "a.other", "url": "*", "reason": "x"}]
+        self.assertEqual(sweep.new_failures([self.FAIL], kept), [self.FAIL])
+
+
+class Run(unittest.TestCase):
+    def test_given_stubbed_checks_when_swept_then_evidence_lists_new_failures_and_fails(self):
+        repo = make_repo()
+        cfg = sweep.load_config(repo)
+        design = lambda url, out: [{"rule": "tell.glow", "element": "h1", "status": "fail"}] if url == "/" else []
+        writing = lambda url, out: {"errors": ["forbidden claim"] if url == "/en/cv" else [], "warnings": ["ai-tell: x"]}
+        evidence = sweep.run(repo, cfg, ["/", "/en/cv"], design=design, writing=writing)
+        self.assertEqual(evidence["status"], "fail")
+        self.assertEqual({(f["url"], f["tool"]) for f in evidence["new_failures"]}, {("/", "design"), ("/en/cv", "writing")})
+        self.assertEqual(evidence["fingerprint"], sweep.fingerprint(repo, cfg))
+        self.assertTrue((repo / sweep.EVIDENCE).exists())
+
+
+class Keep(unittest.TestCase):
+    def setUp(self):
+        self.repo = make_repo()
+        cfg = sweep.load_config(self.repo)
+        design = lambda url, out: [{"rule": "type.widow", "element": "h3", "status": "fail"}, {"rule": "tell.glow", "element": "h1", "status": "fail"}]
+        sweep.run(self.repo, cfg, ["/", "/en/cv"], design=design, writing=lambda u, o: {"errors": [], "warnings": []})
+
+    def kept(self):
+        return json.loads((self.repo / sweep.BASELINE_FILE).read_text())["kept"]
+
+    def test_given_new_failures_when_one_rule_is_kept_then_only_its_findings_land_in_the_baseline_with_the_reason(self):
+        sweep.keep(self.repo, "type.widow", "left for a type pass")
+        self.assertEqual(self.kept(), [{"url": "/", "rule": "type.widow", "element": "h3", "reason": "left for a type pass"},
+                                       {"url": "/en/cv", "rule": "type.widow", "element": "h3", "reason": "left for a type pass"}])
+
+    def test_given_the_same_element_on_many_pages_when_kept_everywhere_then_one_entry_for_every_url(self):
+        sweep.keep(self.repo, "type.widow", "shared heading", everywhere=True)
+        sweep.keep(self.repo, "type.widow", "shared heading", everywhere=True)
+        self.assertEqual(self.kept(), [{"url": "*", "rule": "type.widow", "element": "h3", "reason": "shared heading"}])
+
+    def test_given_a_kept_rule_when_swept_again_then_only_the_other_rule_is_new(self):
+        sweep.keep(self.repo, "type.widow", "left for a type pass")
+        evidence = sweep.run(self.repo, sweep.load_config(self.repo), ["/"], design=lambda u, o: [{"rule": "type.widow", "element": "h3", "status": "fail"}],
+                             writing=lambda u, o: {"errors": [], "warnings": []})
+        self.assertEqual(evidence["status"], "pass")
+
+    def test_given_every_new_failure_kept_when_the_evidence_is_read_then_it_passes_without_another_sweep(self):
+        sweep.keep(self.repo, "type.widow", "left for a type pass")
+        self.assertEqual(json.loads((self.repo / sweep.EVIDENCE).read_text())["status"], "fail")
+        sweep.keep(self.repo, "tell.glow", "brand glow, decided")
+        evidence = json.loads((self.repo / sweep.EVIDENCE).read_text())
+        self.assertEqual((evidence["status"], evidence["new_failures"]), ("pass", []))
+        self.assertTrue(sweep.check(self.repo, "HEAD")[0])
+
+    def test_given_no_reason_when_kept_then_it_refuses(self):
+        with self.assertRaises(SystemExit):
+            sweep.keep(self.repo, "type.widow", " ")
+
+
+class Serve(unittest.TestCase):
+    def test_given_a_server_already_answering_when_a_sweep_starts_then_it_refuses_instead_of_sweeping_a_stale_build(self):
+        import http.server, threading
+        server = http.server.HTTPServer(("127.0.0.1", 0), http.server.SimpleHTTPRequestHandler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            cfg = dict(CONFIG, base_url=f"http://127.0.0.1:{server.server_port}", serve="true")
+            with self.assertRaises(SystemExit) as caught:
+                sweep.serve(make_repo(), cfg)
+            self.assertIn("already answers", str(caught.exception))
+            self.assertIsNone(sweep.serve(make_repo(), cfg, reuse=True))
+        finally:
+            server.shutdown()
+
+
+class Stop(unittest.TestCase):
+    def test_given_a_serve_command_that_detaches_its_server_when_the_sweep_stops_it_then_the_port_is_free(self):
+        import socket
+        with socket.socket() as sock:
+            sock.bind(("127.0.0.1", 0)); port = sock.getsockname()[1]
+        detach = (f"{sys.executable} -c \"import subprocess, sys, time; subprocess.Popen([sys.executable, '-m', 'http.server', '{port}', "
+                  f"'--bind', '127.0.0.1'], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(30)\"")
+        cfg = dict(CONFIG, base_url=f"http://127.0.0.1:{port}", serve=detach)
+        proc = sweep.serve(make_repo(), cfg)
+        self.assertTrue(sweep.up(cfg["base_url"]))
+        sweep.stop(proc, cfg["base_url"])
+        self.assertFalse(sweep.up(cfg["base_url"]))
+
+
+class Check(unittest.TestCase):
+    def setUp(self):
+        self.repo = make_repo()
+        git(self.repo, "branch", "base")
+        self.cfg = sweep.load_config(self.repo)
+
+    def write_evidence(self, status="pass"):
+        sweep.run(self.repo, self.cfg, ["/"], design=lambda u, o: [], writing=lambda u, o: {"errors": [], "warnings": []})
+        if status != "pass":
+            path = self.repo / sweep.EVIDENCE
+            data = json.loads(path.read_text()); data["status"] = status; path.write_text(json.dumps(data))
+
+    def test_given_no_watched_change_since_base_when_checked_then_it_passes_without_evidence(self):
+        commit(self.repo, "README.md", "changed\n")
+        self.assertEqual(sweep.check(self.repo, "base")[0], True)
+
+    def test_given_a_watched_change_and_no_evidence_when_checked_then_it_fails(self):
+        commit(self.repo, "src/components/Footer.astro", "<footer>new</footer>")
+        ok, message = sweep.check(self.repo, "base")
+        self.assertFalse(ok)
+        self.assertIn("no sweep", message)
+
+    def test_given_evidence_from_before_the_last_change_when_checked_then_it_fails(self):
+        self.write_evidence()
+        commit(self.repo, "src/components/Footer.astro", "<footer>newer</footer>")
+        ok, message = sweep.check(self.repo, "base")
+        self.assertFalse(ok)
+        self.assertIn("older than", message)
+
+    def test_given_passing_evidence_for_the_current_tree_when_checked_then_it_passes(self):
+        commit(self.repo, "src/components/Footer.astro", "<footer>new</footer>")
+        self.write_evidence()
+        self.assertEqual(sweep.check(self.repo, "base")[0], True)
+
+    def test_given_failing_evidence_for_the_current_tree_when_checked_then_it_fails(self):
+        commit(self.repo, "src/components/Footer.astro", "<footer>new</footer>")
+        self.write_evidence(status="fail")
+        self.assertFalse(sweep.check(self.repo, "base")[0])
+
+    def test_given_a_repository_without_config_when_checked_then_it_passes(self):
+        (self.repo / sweep.CONFIG_FILE).unlink()
+        self.assertEqual(sweep.check(self.repo, "base")[0], True)
+
+
+if __name__ == "__main__":
+    unittest.main()
