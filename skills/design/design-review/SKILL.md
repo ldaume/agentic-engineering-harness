@@ -79,7 +79,7 @@ out, balance, all-centered layouts, sparkle icons, logo walls, a generic SaaS te
 because each separated a broken page from 18 clean ones in a spike; the rules, thresholds and
 the ones that were measured and dropped are in `references/browser-verification.md`.
 It writes `.design-loop/design-loop.json`
-(findings with rule, tier, confidence, evidence, cost) and exits 1 on a
+(findings with rule, tier, confidence, evidence, cost, and `unsure`: each screenshot question neither Jev nor a model decided, with the shots for the agent to open and judge) and exits 1 on a
 failure. Run it before calling any UI change done, because the agent that
 built the page is the worst judge of how it looks; serve the page on
 127.0.0.1. Keys and limits: the script header. Measured on 8 pages against a
