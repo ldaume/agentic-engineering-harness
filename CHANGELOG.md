@@ -6,6 +6,8 @@ current versions live in [`skills-lock.json`](./skills-lock.json). See
 
 ## Recent releases
 
+- Plugins: the marketplace is now `ldaume` and each family plugin `ldaume-<family>` (was `agentic-engineering-harness` and `aeh-<family>`), so an installed Skill shows its author, as in `ldaume-writing:writing-core`. The repository and the `marketplace add` line are unchanged. A test now fails when a plugin leaves the naming scheme.
+
 - Plugins: every Skill family installs as a plugin in Claude Code and Codex (`aeh-<family>` from the `agentic-engineering-harness` marketplace), and pi installs the catalog as one package. `scripts/build-plugins.py` generates every manifest from the catalog, deriving each plugin's version from its Skills' versions; tests fail when a manifest drifts, when a Skill belongs to no plugin or two, when a marketplace source leaves this repository, and when a README lacks a family's install line. Installed and checked in a fresh Claude Code, Codex and pi home.
 
 - `quality-sweep` 1.3.2: `find_script` also finds a sibling Skill in another plugin's cache (`cache/<marketplace>/<plugin>/<version>/<skill>`, newest version first), so the sweep finds the writing gate when the design and writing families are installed as separate plugins. Tests added first.

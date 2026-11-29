@@ -22,7 +22,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-MARKETPLACE = "agentic-engineering-harness"
+MARKETPLACE = "ldaume"
 REPO = "https://github.com/ldaume/agentic-engineering-harness"
 AUTHOR = {"name": "Leonard Daume"}
 
@@ -36,7 +36,7 @@ def skills_of(root: Path, family: str) -> list[str]:
 
 
 def plugin_name(family: str) -> str:
-    return f"aeh-{family}"
+    return f"ldaume-{family}"
 
 
 def family_version(versions: list[str]) -> str:

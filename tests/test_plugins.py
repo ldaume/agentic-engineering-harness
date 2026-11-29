@@ -50,6 +50,14 @@ class Manifests(unittest.TestCase):
 
 
 class Versions(unittest.TestCase):
+    def test_given_the_marketplaces_when_their_names_are_read_then_the_marketplace_and_every_plugin_carry_the_author_name(self):
+        claude = json.loads((ROOT / ".claude-plugin" / "marketplace.json").read_text())
+        codex = json.loads((ROOT / ".agents" / "plugins" / "marketplace.json").read_text())
+        for market in (claude, codex):
+            self.assertEqual(market["name"], "ldaume")
+            for entry in market["plugins"]:
+                self.assertTrue(entry["name"].startswith("ldaume-"), entry["name"])
+
     def test_given_a_skill_release_when_the_family_version_is_derived_then_it_rises_in_semver_order(self):
         before = build.family_version(["1.4.0", "2.9.3"])
         for bumped in (["1.4.1", "2.9.3"], ["1.5.0", "2.9.3"], ["2.0.0", "2.9.3"], ["1.4.0", "3.0.0"]):

@@ -1,53 +1,53 @@
 {
-  "name": "agentic-engineering-harness",
+  "name": "ldaume",
   "owner": {
     "name": "Leonard Daume"
   },
   "plugins": [
     {
-      "name": "aeh-backend",
+      "name": "ldaume-backend",
       "source": "./skills/backend",
       "description": "The backend Skills of the agentic engineering harness: api-design, backend-craft, meilisearch.",
       "version": "3.10.3"
     },
     {
-      "name": "aeh-design",
+      "name": "ldaume-design",
       "source": "./skills/design",
       "description": "The design Skills of the agentic engineering harness: design-core, design-dataviz, design-flows, design-forms, design-product-ui, design-research, design-review, design-slides, design-systems, design-web, quality-sweep.",
       "version": "11.46.11"
     },
     {
-      "name": "aeh-engineering",
+      "name": "ldaume-engineering",
       "source": "./skills/engineering",
       "description": "The engineering Skills of the agentic engineering harness: agent-sync, build-autonomous-agents, coding-discipline, completion-gate, deliver-dependency-upgrades, documentation-and-adrs, grill-harness-with-docs, learn-agentic-engineering, pnpm, renovate, scaffold-harness, scaffold-monorepo, shift-left-security, start-gate, update-harness, write-a-skill.",
       "version": "23.54.16"
     },
     {
-      "name": "aeh-frontend",
+      "name": "ldaume-frontend",
       "source": "./skills/frontend",
       "description": "The frontend Skills of the agentic engineering harness: frontend-craft.",
       "version": "1.11.0"
     },
     {
-      "name": "aeh-infrastructure",
+      "name": "ldaume-infrastructure",
       "source": "./skills/infrastructure",
       "description": "The infrastructure Skills of the agentic engineering harness: ansible-automation, gitea-actions, gitea-tea, manage-infrastructure-as-code, multi-stage-dockerfile, secure-linux-web-hosting.",
       "version": "6.9.4"
     },
     {
-      "name": "aeh-product",
+      "name": "ldaume-product",
       "source": "./skills/product",
       "description": "The product Skills of the agentic engineering harness: estimate-with-uncertainty, integrate-product-compliance, plain-numbers, product-craft, run-product-engineering.",
       "version": "6.17.9"
     },
     {
-      "name": "aeh-testing",
+      "name": "ldaume-testing",
       "source": "./skills/testing",
       "description": "The testing Skills of the agentic engineering harness: playwright-best-practices, testing-strategies.",
       "version": "3.10.1"
     },
     {
-      "name": "aeh-writing",
+      "name": "ldaume-writing",
       "source": "./skills/writing",
       "description": "The writing Skills of the agentic engineering harness: writing-core, writing-editorial, writing-engineering, writing-marketing, writing-product.",
       "version": "5.19.7"

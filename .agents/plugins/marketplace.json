@@ -1,11 +1,11 @@
 {
-  "name": "agentic-engineering-harness",
+  "name": "ldaume",
   "interface": {
     "displayName": "Agentic Engineering Harness"
   },
   "plugins": [
     {
-      "name": "aeh-backend",
+      "name": "ldaume-backend",
       "source": {
         "source": "local",
         "path": "./skills/backend"
@@ -17,7 +17,7 @@
       "category": "Developer Tools"
     },
     {
-      "name": "aeh-design",
+      "name": "ldaume-design",
       "source": {
         "source": "local",
         "path": "./skills/design"
@@ -29,7 +29,7 @@
       "category": "Developer Tools"
     },
     {
-      "name": "aeh-engineering",
+      "name": "ldaume-engineering",
       "source": {
         "source": "local",
         "path": "./skills/engineering"
@@ -41,7 +41,7 @@
       "category": "Developer Tools"
     },
     {
-      "name": "aeh-frontend",
+      "name": "ldaume-frontend",
       "source": {
         "source": "local",
         "path": "./skills/frontend"
@@ -53,7 +53,7 @@
       "category": "Developer Tools"
     },
     {
-      "name": "aeh-infrastructure",
+      "name": "ldaume-infrastructure",
       "source": {
         "source": "local",
         "path": "./skills/infrastructure"
@@ -65,7 +65,7 @@
       "category": "Developer Tools"
     },
     {
-      "name": "aeh-product",
+      "name": "ldaume-product",
       "source": {
         "source": "local",
         "path": "./skills/product"
@@ -77,7 +77,7 @@
       "category": "Developer Tools"
     },
     {
-      "name": "aeh-testing",
+      "name": "ldaume-testing",
       "source": {
         "source": "local",
         "path": "./skills/testing"
@@ -89,7 +89,7 @@
       "category": "Developer Tools"
     },
     {
-      "name": "aeh-writing",
+      "name": "ldaume-writing",
       "source": {
         "source": "local",
         "path": "./skills/writing"
