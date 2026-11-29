@@ -6,6 +6,8 @@ current versions live in [`skills-lock.json`](./skills-lock.json). See
 
 ## Recent releases
 
+- `design-systems` 1.3.0: `scripts/contrast.py` reads OKLCH tokens (a DTCG `oklch` object or an `oklch(L C H)` string) and takes an optional `alpha` per pair, blending the color over its background before measuring, so an opacity variant such as `text-primary/85` is checked as rendered; a site audit found one at 3.87:1 while its solid token passed. Two tests added first.
+
 - `design-review` 1.12.0: the reading audit applies the WCAG 2.5.8 spacing exception at AA, so an undersized target whose 24 px circle meets no other target passes (AAA keeps 44 px with no exception), and gradient text painted through `background-clip: text` is a contrast note for a person instead of a 1:1 failure on its transparent color. Both were false failures on a real site audit; tests added first, two target tests now place a neighbor in reach.
 
 - `scaffold-harness` 3.4.1: the agent-ready audit no longer reports a Skill's `templates/` folder as an instruction file of the audited repository (no `bridge` finding for a template `AGENTS.md`), does not report a path under a host directory (`.claude/`, `.agents/`, `.codex/`, `.cursor/`, `.gemini/`) as missing because it may exist only after install, and now checks a directory named with a trailing slash. Three tests added first; no other behavior change.

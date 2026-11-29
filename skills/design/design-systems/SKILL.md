@@ -35,6 +35,9 @@ encodes a guess; never abstract and every team re-solves focus handling.
 4. Check color pairs: `scripts/contrast.py --tokens tokens.json --pairs
    pairs.json` (WCAG 2 ratio: 4.5:1 text, 3:1 large text and UI). APCA is
    informational only, because conformance is judged by WCAG 2.
+   Every opacity variant used for text or UI (`text-primary/85`) is its own
+   pair with `alpha`, because a token that passes solid can fail faded; OKLCH
+   tokens are read directly.
 5. Promote a component when a pattern recurs with the same meaning;
    accessibility-critical widgets (dialog, menu, combobox) share from the
    first use, built on an APG-following primitive such as React Aria or
