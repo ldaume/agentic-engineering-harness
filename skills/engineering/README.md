@@ -62,3 +62,22 @@ Adjacent craft skills:
 - [gitea-actions](../infrastructure/gitea-actions/SKILL.md) and
   [multi-stage-dockerfile](../infrastructure/multi-stage-dockerfile/SKILL.md) -
   CI/CD and deployment-adjacent infrastructure work
+
+## Install as a plugin
+
+In Claude Code:
+
+```text
+/plugin marketplace add ldaume/agentic-engineering-harness
+/plugin install aeh-engineering@agentic-engineering-harness
+```
+
+In Codex:
+
+```bash
+codex plugin marketplace add ldaume/agentic-engineering-harness
+codex plugin add aeh-engineering@agentic-engineering-harness
+```
+
+pi installs every family at once; see [Install](../../README.md#install).
+

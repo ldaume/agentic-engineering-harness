@@ -1,0 +1,20 @@
+{
+  "name": "aeh-infrastructure",
+  "version": "6.9.4",
+  "description": "The infrastructure Skills of the agentic engineering harness: ansible-automation, gitea-actions, gitea-tea, manage-infrastructure-as-code, multi-stage-dockerfile, secure-linux-web-hosting.",
+  "author": {
+    "name": "Leonard Daume"
+  },
+  "homepage": "https://github.com/ldaume/agentic-engineering-harness",
+  "repository": "https://github.com/ldaume/agentic-engineering-harness",
+  "license": "MIT",
+  "skills": "./",
+  "interface": {
+    "displayName": "Agentic engineering: infrastructure",
+    "shortDescription": "Infrastructure Skills, one per job",
+    "longDescription": "The infrastructure Skills of the agentic engineering harness: ansible-automation, gitea-actions, gitea-tea, manage-infrastructure-as-code, multi-stage-dockerfile, secure-linux-web-hosting.",
+    "developerName": "Leonard Daume",
+    "category": "Developer Tools",
+    "websiteURL": "https://github.com/ldaume/agentic-engineering-harness"
+  }
+}

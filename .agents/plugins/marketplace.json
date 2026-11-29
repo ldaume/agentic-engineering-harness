@@ -1,0 +1,104 @@
+{
+  "name": "agentic-engineering-harness",
+  "interface": {
+    "displayName": "Agentic Engineering Harness"
+  },
+  "plugins": [
+    {
+      "name": "aeh-backend",
+      "source": {
+        "source": "local",
+        "path": "./skills/backend"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    },
+    {
+      "name": "aeh-design",
+      "source": {
+        "source": "local",
+        "path": "./skills/design"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    },
+    {
+      "name": "aeh-engineering",
+      "source": {
+        "source": "local",
+        "path": "./skills/engineering"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    },
+    {
+      "name": "aeh-frontend",
+      "source": {
+        "source": "local",
+        "path": "./skills/frontend"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    },
+    {
+      "name": "aeh-infrastructure",
+      "source": {
+        "source": "local",
+        "path": "./skills/infrastructure"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    },
+    {
+      "name": "aeh-product",
+      "source": {
+        "source": "local",
+        "path": "./skills/product"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    },
+    {
+      "name": "aeh-testing",
+      "source": {
+        "source": "local",
+        "path": "./skills/testing"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    },
+    {
+      "name": "aeh-writing",
+      "source": {
+        "source": "local",
+        "path": "./skills/writing"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    }
+  ]
+}

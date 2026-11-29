@@ -143,6 +143,47 @@ earns the next one: [`docs/LEVELS.md`](./docs/LEVELS.md).
 
 ## Install
 
+### As a plugin: Claude Code, Codex, pi
+
+Each Skill family is a plugin, so you install only the families you need. Add
+the marketplace once, then install a family:
+
+```text
+/plugin marketplace add ldaume/agentic-engineering-harness          # Claude Code
+codex plugin marketplace add ldaume/agentic-engineering-harness     # Codex
+```
+
+| Family | Plugin | Claude Code | Codex |
+|---|---|---|---|
+| Backend | `aeh-backend` | `/plugin install aeh-backend@agentic-engineering-harness` | `codex plugin add aeh-backend@agentic-engineering-harness` |
+| Design | `aeh-design` | `/plugin install aeh-design@agentic-engineering-harness` | `codex plugin add aeh-design@agentic-engineering-harness` |
+| Engineering | `aeh-engineering` | `/plugin install aeh-engineering@agentic-engineering-harness` | `codex plugin add aeh-engineering@agentic-engineering-harness` |
+| Frontend | `aeh-frontend` | `/plugin install aeh-frontend@agentic-engineering-harness` | `codex plugin add aeh-frontend@agentic-engineering-harness` |
+| Infrastructure | `aeh-infrastructure` | `/plugin install aeh-infrastructure@agentic-engineering-harness` | `codex plugin add aeh-infrastructure@agentic-engineering-harness` |
+| Product | `aeh-product` | `/plugin install aeh-product@agentic-engineering-harness` | `codex plugin add aeh-product@agentic-engineering-harness` |
+| Testing | `aeh-testing` | `/plugin install aeh-testing@agentic-engineering-harness` | `codex plugin add aeh-testing@agentic-engineering-harness` |
+| Writing | `aeh-writing` | `/plugin install aeh-writing@agentic-engineering-harness` | `codex plugin add aeh-writing@agentic-engineering-harness` |
+
+Some Skills route to Skills in another family: `frontend-craft` and
+`design-core` send the agent to the design loop in `design-review`, and
+`quality-sweep` runs the writing gate from `writing-core`. Install those
+families together (`aeh-frontend`, `aeh-design`, `aeh-writing`).
+
+pi installs the whole catalog as one package; pin it to a release tag rather
+than the moving default branch:
+
+```bash
+pi install git:github.com/ldaume/agentic-engineering-harness@<tag>
+```
+
+A plugin's version rises with every Skill release in its family, which is
+when Claude Code and Codex fetch an update. On a machine whose agent harness
+already installs these Skills into `~/.agents/skills`, do not add the plugins
+as well: each Skill would load twice. The manifests are generated from the
+catalog by `scripts/build-plugins.py`; a test fails when they drift.
+
+### With the Skills CLI
+
 Requires Node.js (`npx`). Review the source and requested scope before a global installation. Installed
 Skills run through an agent with that agent's permissions, and `-y` skips the
 Skills CLI confirmation.
@@ -178,7 +219,8 @@ npx skills add /path/to/agentic-engineering-harness \
 
 The validation workflow install-tests the catalog for Codex, Cursor, Claude
 Code, and Gemini CLI. That is packaging compatibility, not identical runtime
-behavior; Pi, CI, and later runtimes need a target-owned adapter first.
+behavior. The plugins above cover Claude Code, Codex and pi; CI and other
+runtimes still need a target-owned adapter.
 
 Google moved Gemini CLI to Antigravity CLI: since June 18, 2026 Gemini CLI no
 longer serves Google AI Pro, Ultra, or free-tier requests, and Code Assist

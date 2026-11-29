@@ -259,11 +259,22 @@ def load_baseline(repo):
     return kept
 
 
-def find_script(skill, rel):
-    # Flat Skill store (~/.agents/skills/<name>) or the catalog (skills/<family>/<name>).
-    for root in [HERE.parents[1], *HERE.parents[2].glob("*")]:
+def _version_key(path):
+    return tuple(int(n) if n.isdigit() else 0 for n in path.name.split("."))
+
+
+def find_script(skill, rel, here=HERE):
+    # The flat Skill store (~/.agents/skills/<name>), the catalog (skills/<family>/<name>), or a
+    # plugin cache (cache/<marketplace>/<plugin>/<version>/<name>, one plugin per family), where
+    # the newest cached version of the sibling plugin wins.
+    for root in [here.parents[1], *sorted(here.parents[2].glob("*"))]:
         if (root / skill / rel).is_file():
             return root / skill / rel
+    if len(here.parents) > 3:
+        depth = len(Path(rel).parts) + 1  # from the script up to the version directory
+        cached = sorted((p.parents[depth - 1] for p in here.parents[3].glob(f"*/*/{skill}/{rel}")), key=_version_key)
+        if cached:
+            return cached[-1] / skill / rel
     raise SystemExit(f"{skill}/{rel} not found beside this Skill; install {skill}")
 
 

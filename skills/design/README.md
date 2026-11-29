@@ -1,6 +1,6 @@
 # Design skills
 
-A shared UI/UX design core with an evidence registry plus nine
+A shared UI/UX design core with an evidence registry plus ten
 skills that each own the golden path of one kind of work. They decide what to
 build and how to verify it; `frontend-craft` builds the screen, and the
 `writing-*` skills write the words on it.
@@ -18,6 +18,24 @@ build and how to verify it; `frontend-craft` builds the screen, and the
 | [design-systems](./design-systems/SKILL.md) | design tokens (DTCG 2025.10), components specs, theming, contrast gate, governance |
 | [design-review](./design-review/SKILL.md) | UX and accessibility audits, findings format, Playwright and axe verification |
 | [quality-sweep](./quality-sweep/SKILL.md) | design loop and writing gate on every page a change reaches, kept-findings baseline, evidence for push hooks and CI |
+
+## Install as a plugin
+
+In Claude Code:
+
+```text
+/plugin marketplace add ldaume/agentic-engineering-harness
+/plugin install aeh-design@agentic-engineering-harness
+```
+
+In Codex:
+
+```bash
+codex plugin marketplace add ldaume/agentic-engineering-harness
+codex plugin add aeh-design@agentic-engineering-harness
+```
+
+pi installs every family at once; see [Install](../../README.md#install).
 
 ## Evidence
 

@@ -1,0 +1,12 @@
+{
+  "name": "aeh-backend",
+  "version": "3.10.3",
+  "description": "The backend Skills of the agentic engineering harness: api-design, backend-craft, meilisearch.",
+  "author": {
+    "name": "Leonard Daume"
+  },
+  "homepage": "https://github.com/ldaume/agentic-engineering-harness",
+  "repository": "https://github.com/ldaume/agentic-engineering-harness",
+  "license": "MIT",
+  "skills": "./"
+}

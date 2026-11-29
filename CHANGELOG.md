@@ -6,6 +6,10 @@ current versions live in [`skills-lock.json`](./skills-lock.json). See
 
 ## Recent releases
 
+- Plugins: every Skill family installs as a plugin in Claude Code and Codex (`aeh-<family>` from the `agentic-engineering-harness` marketplace), and pi installs the catalog as one package. `scripts/build-plugins.py` generates every manifest from the catalog, deriving each plugin's version from its Skills' versions; tests fail when a manifest drifts, when a Skill belongs to no plugin or two, when a marketplace source leaves this repository, and when a README lacks a family's install line. Installed and checked in a fresh Claude Code, Codex and pi home.
+
+- `quality-sweep` 1.3.2: `find_script` also finds a sibling Skill in another plugin's cache (`cache/<marketplace>/<plugin>/<version>/<skill>`, newest version first), so the sweep finds the writing gate when the design and writing families are installed as separate plugins. Tests added first.
+
 - `quality-sweep` 1.3.1: the evidence records `visual`, whether Jev saw the screenshots, and the run warns when it did not; the Skill's first step loads the model key the harness provides, because the design loop reads it from the environment only and a session that forgot it swept on the exact tiers alone and still passed. Tests added first.
 
 - `quality-sweep` 1.3.0: a screenshot question Jev could not decide and no model decided is listed as open, with its question and the shots, and the agent running the sweep judges it (`sweep.py judge --verdict pass|fail --reason`); the sweep stays open and `check` refuses until every question is judged, so an unsure case cannot pass silently. No API model is needed for it: the coding agent is the vision model. A `fail` becomes a new failure with its fix. Tests added first.
