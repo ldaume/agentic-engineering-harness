@@ -50,7 +50,8 @@ reaches; `run` takes the same flags.
   pages a config `extra` rule maps it to.
 - A dynamic route is swept through its configured sample URLs.
 - A PDF in the pages folder gets the writing gate only; a page listed as
-  `fixed` (an A4 one-pager) is not failed for its phone width.
+  `fixed` (an A4 one-pager) is not failed for its phone width, nor for any
+  finding seen only below 600 px.
 - A changed `.quality-sweep.json` reaches every page, because it decides
   what a page is.
 - `run --all` sweeps every page: weekly and before a release, so drift that
