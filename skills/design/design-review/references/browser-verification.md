@@ -81,8 +81,11 @@ fixtures: `tests/fixtures/align-drift.html` (fails), `align-subgrid.html`,
 `align-equal.html` and `align-wrapped.html` (pass); `align-nav-drift.html` (linked cards
 in a list, a bordered footer pushed down with `margin-top: auto`, fails) and
 `align-nav-subgrid.html` (pass); `align-band.html` (aligned at 1280 and 390 px, drifts in
-a band between, found only by the sweep). A wrapper with one child is looked through, and a
-divider is judged by its own top: equal bottoms do not excuse it.
+a band between, found only by the sweep); `align-inline-drift.html` (key-figure cards, a block
+heading over an inline `span`, fails) and `align-inline-subgrid.html` (pass), and
+`align-inline-row.html` (inline links on one line after a heading, pass). A wrapper with one
+child is looked through, a divider is judged by its own top (equal bottoms do not excuse it),
+and an inline child counts as a part when it starts below the previous one.
 
 ## Type and layout craft
 
