@@ -10,3 +10,22 @@ Infrastructure, CI/CD, server operations, deployment, and self-hosting skills.
 | [ansible-automation](./ansible-automation/SKILL.md)             | Ansible playbooks, inventories, roles, vault, idempotent automation |
 | [manage-infrastructure-as-code](./manage-infrastructure-as-code/SKILL.md) | IaC, GitOps/GitOps-near, plans, state, policy checks, drift |
 | [secure-linux-web-hosting](./secure-linux-web-hosting/SKILL.md) | VPS hardening, reverse proxy, SSH, firewall, TLS, self-hosting      |
+
+## Install as a plugin
+
+In Claude Code:
+
+```text
+/plugin marketplace add ldaume/agentic-engineering-harness
+/plugin install aeh-infrastructure@agentic-engineering-harness
+```
+
+In Codex:
+
+```bash
+codex plugin marketplace add ldaume/agentic-engineering-harness
+codex plugin add aeh-infrastructure@agentic-engineering-harness
+```
+
+pi installs every family at once; see [Install](../../README.md#install).
+

@@ -46,6 +46,7 @@ venv/
 # Skill CLI test installs and packaged bundles
 .agents/*
 !.agents/rules/
+!.agents/plugins/
 .agents/rules/*
 !.agents/rules/harness.md
 .claude/skills/

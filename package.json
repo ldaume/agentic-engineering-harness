@@ -5,5 +5,20 @@
     "@axe-core/playwright": "4.14.0",
     "@playwright/test": "1.65.1",
     "skills": "1.7.0"
+  },
+  "keywords": [
+    "pi-package"
+  ],
+  "pi": {
+    "skills": [
+      "./skills/backend",
+      "./skills/design",
+      "./skills/engineering",
+      "./skills/frontend",
+      "./skills/infrastructure",
+      "./skills/product",
+      "./skills/testing",
+      "./skills/writing"
+    ]
   }
 }

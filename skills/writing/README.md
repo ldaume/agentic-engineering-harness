@@ -35,6 +35,24 @@ routing cases, both near misses included; the miss was a one-sentence rewrite
 it still answered directly. On Claude Code, put such a hook in the consuming
 harness; it is host wiring, so it is not part of these skills.
 
+## Install as a plugin
+
+In Claude Code:
+
+```text
+/plugin marketplace add ldaume/agentic-engineering-harness
+/plugin install aeh-writing@agentic-engineering-harness
+```
+
+In Codex:
+
+```bash
+codex plugin marketplace add ldaume/agentic-engineering-harness
+codex plugin add aeh-writing@agentic-engineering-harness
+```
+
+pi installs every family at once; see [Install](../../README.md#install).
+
 ## Renamed
 
 The family dropped its `progressive-` prefix on 2026-11-05. The old names are

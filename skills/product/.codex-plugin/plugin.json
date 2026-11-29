@@ -1,0 +1,20 @@
+{
+  "name": "aeh-product",
+  "version": "6.17.9",
+  "description": "The product Skills of the agentic engineering harness: estimate-with-uncertainty, integrate-product-compliance, plain-numbers, product-craft, run-product-engineering.",
+  "author": {
+    "name": "Leonard Daume"
+  },
+  "homepage": "https://github.com/ldaume/agentic-engineering-harness",
+  "repository": "https://github.com/ldaume/agentic-engineering-harness",
+  "license": "MIT",
+  "skills": "./",
+  "interface": {
+    "displayName": "Agentic engineering: product",
+    "shortDescription": "Product Skills, one per job",
+    "longDescription": "The product Skills of the agentic engineering harness: estimate-with-uncertainty, integrate-product-compliance, plain-numbers, product-craft, run-product-engineering.",
+    "developerName": "Leonard Daume",
+    "category": "Developer Tools",
+    "websiteURL": "https://github.com/ldaume/agentic-engineering-harness"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "name": "aeh-frontend",
+  "version": "1.11.0",
+  "description": "The frontend Skills of the agentic engineering harness: frontend-craft.",
+  "author": {
+    "name": "Leonard Daume"
+  },
+  "homepage": "https://github.com/ldaume/agentic-engineering-harness",
+  "repository": "https://github.com/ldaume/agentic-engineering-harness",
+  "license": "MIT",
+  "skills": "./"
+}

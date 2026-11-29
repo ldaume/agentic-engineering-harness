@@ -35,7 +35,10 @@ require version bumps for unrelated Skills.
    current base and past every existing tag:
    `scripts/check-version-bumps.py` refuses a pull request otherwise, because
    two changes raising the same Skill to the same version merge without a
-   conflict and leave one of them outside the tag.
+   conflict and leave one of them outside the tag. Then run
+   `python3 scripts/build-plugins.py`: the family's plugin version is derived
+   from its Skills' versions, and Claude Code and Codex fetch a plugin update
+   only when that version changes.
 3. Run the Fast Check from [`AGENTS.md`](./AGENTS.md) plus the checks
    that list requires for a new or changed Skill (provenance, install,
    activation).

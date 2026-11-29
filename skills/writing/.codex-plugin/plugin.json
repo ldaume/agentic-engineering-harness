@@ -1,0 +1,20 @@
+{
+  "name": "aeh-writing",
+  "version": "5.19.7",
+  "description": "The writing Skills of the agentic engineering harness: writing-core, writing-editorial, writing-engineering, writing-marketing, writing-product.",
+  "author": {
+    "name": "Leonard Daume"
+  },
+  "homepage": "https://github.com/ldaume/agentic-engineering-harness",
+  "repository": "https://github.com/ldaume/agentic-engineering-harness",
+  "license": "MIT",
+  "skills": "./",
+  "interface": {
+    "displayName": "Agentic engineering: writing",
+    "shortDescription": "Writing Skills, one per job",
+    "longDescription": "The writing Skills of the agentic engineering harness: writing-core, writing-editorial, writing-engineering, writing-marketing, writing-product.",
+    "developerName": "Leonard Daume",
+    "category": "Developer Tools",
+    "websiteURL": "https://github.com/ldaume/agentic-engineering-harness"
+  }
+}

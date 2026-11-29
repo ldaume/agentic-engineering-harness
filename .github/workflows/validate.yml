@@ -45,6 +45,9 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
         run: python3 scripts/check-version-bumps.py --base "origin/$BASE_REF"
 
+      - name: Check generated plugin manifests
+        run: python3 scripts/build-plugins.py --check
+
       - name: Run unit tests
         run: python3 -m unittest discover -s tests
 

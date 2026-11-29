@@ -384,6 +384,32 @@ class VisualTier(unittest.TestCase):
         self.assertEqual(evidence["visual"], "ran")
 
 
+class FindScript(unittest.TestCase):
+    def layout(self, paths):
+        root = Path(tempfile.mkdtemp())
+        for rel in paths:
+            (root / rel).parent.mkdir(parents=True, exist_ok=True)
+            (root / rel).write_text("")
+        return root
+
+    def test_given_plugins_installed_per_family_when_a_sibling_script_is_looked_up_then_it_is_found_in_the_other_plugin(self):
+        # Claude Code and Codex cache each plugin as cache/<marketplace>/<plugin>/<version>/<skill>.
+        root = self.layout(["cache/aeh/aeh-design/30.1.2/quality-sweep/scripts/sweep.py",
+                            "cache/aeh/aeh-writing/5.9.1/writing-core/scripts/quality_gate.py",
+                            "cache/aeh/aeh-writing/5.8.0/writing-core/scripts/quality_gate.py"])
+        here = root / "cache/aeh/aeh-design/30.1.2/quality-sweep/scripts"
+        self.assertEqual(sweep.find_script("writing-core", "scripts/quality_gate.py", here),
+                         root / "cache/aeh/aeh-writing/5.9.1/writing-core/scripts/quality_gate.py")
+
+    def test_given_the_flat_skill_store_or_the_catalog_when_looked_up_then_both_still_work(self):
+        flat = self.layout(["skills/quality-sweep/scripts/sweep.py", "skills/writing-core/scripts/quality_gate.py"])
+        self.assertEqual(sweep.find_script("writing-core", "scripts/quality_gate.py", flat / "skills/quality-sweep/scripts"),
+                         flat / "skills/writing-core/scripts/quality_gate.py")
+        catalog = self.layout(["skills/design/quality-sweep/scripts/sweep.py", "skills/writing/writing-core/scripts/quality_gate.py"])
+        self.assertEqual(sweep.find_script("writing-core", "scripts/quality_gate.py", catalog / "skills/design/quality-sweep/scripts"),
+                         catalog / "skills/writing/writing-core/scripts/quality_gate.py")
+
+
 class Check(unittest.TestCase):
     def setUp(self):
         self.repo = make_repo()
