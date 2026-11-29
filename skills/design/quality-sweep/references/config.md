@@ -25,7 +25,7 @@ never swept and `check` passes, so a hook can run everywhere.
 | `aliases` | Import aliases as in `tsconfig` paths (`"@/*": "src/*"` works). A key ending in `/` is a prefix. |
 | `routes` | Sample URLs for a dynamic route, or URLs for a page whose path the file name does not give. A dynamic route without an entry is not visited. |
 | `skip` | Globs of page files never visited. |
-| `fixed` | Globs of page files with a fixed layout (an A4 one-pager, a print view): `wcag.reflow`, `wcag.overflow` and `layout.phone` are listed as not applicable instead of failing, since they judge the phone width. |
+| `fixed` | Globs of page files with a fixed layout (an A4 one-pager, a print view): `wcag.reflow`, `wcag.overflow` and `layout.phone` are listed as not applicable instead of failing, since they judge the phone width, and so is any finding seen only below 600 px (an A4 layout squeezed to 390 px covers its own text). |
 | `extra` | Files outside the import graph and the page files they feed. |
 | `base_url` | Where the built site is served. Use 127.0.0.1, not `localhost`. |
 | `build`, `serve` | Run by every sweep, without a shell; the server is stopped after the run. A server already answering at `base_url` stops the sweep unless `--reuse-server` is passed. |

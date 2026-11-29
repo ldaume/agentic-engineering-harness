@@ -272,6 +272,20 @@ class Documents(unittest.TestCase):
         self.assertEqual([f["rule"] for f in evidence["new_failures"]], ["type.small-text"])
         self.assertIn("wcag.reflow", evidence["pages"]["/en/cv"]["advisory"])
 
+    def test_given_a_fixed_layout_page_when_a_finding_appears_only_at_phone_width_then_it_does_not_fail(self):
+        found = [
+            {"rule": "render.text-occluded", "element": "p", "status": "fail", "detail": {"where": ["390 light", "390 dark"]}},
+            {"rule": "type.widow", "element": "h3", "status": "fail", "detail": {"where": ["360-456 px"]}},
+            {"rule": "type.widow", "element": "h2", "status": "fail", "detail": {"where": ["360-1576 px"]}},
+            {"rule": "tell.glass", "element": "div", "status": "fail", "detail": {"where": "desktop-light, phone-light"}},
+        ]
+        evidence = sweep.run(self.repo, self.cfg, ["/en/cv"], design=lambda u, o: found, writing=self.clean)
+        self.assertEqual(sorted(f["element"] for f in evidence["new_failures"]), ["div", "h2"])
+
+    def test_given_a_responsive_page_when_a_finding_appears_only_at_phone_width_then_it_still_fails(self):
+        found = [{"rule": "render.text-occluded", "element": "p", "status": "fail", "detail": {"where": ["390 light"]}}]
+        self.assertEqual(sweep.run(self.repo, self.cfg, ["/"], design=lambda u, o: found, writing=self.clean)["status"], "fail")
+
     def test_given_a_responsive_page_when_swept_then_phone_width_findings_still_fail(self):
         found = [{"rule": "wcag.reflow", "element": "main", "status": "fail"}]
         self.assertEqual(sweep.run(self.repo, self.cfg, ["/"], design=lambda u, o: found, writing=self.clean)["status"], "fail")
