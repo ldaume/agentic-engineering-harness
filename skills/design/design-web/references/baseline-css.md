@@ -23,6 +23,7 @@ hard dependency (supported) [SRC-WEB-030].
 | Feature | Feature id | Status | Newly since | Widely since | Missing in |
 |---|---|---|---|---|---|
 | Container queries (size) | `container-queries` | Widely | 2023-02-14 | 2025-08-14 | - |
+| Subgrid | `subgrid` | Widely | 2023-09-15 | 2026-03-15 | - |
 | `:has()` | `has` | Widely | 2023-12-19 | 2026-06-19 | - |
 | `text-wrap: balance` | `text-wrap-balance` | Widely | 2024-05-13 | 2026-11-13 | - |
 | `light-dark()` | `light-dark` | Widely | 2024-05-13 | 2026-11-13 | - |
@@ -40,13 +41,17 @@ hard dependency (supported) [SRC-WEB-030].
 | Anchor positioning | `anchor-positioning` | Limited | - | - | Firefox |
 | Customizable `<select>` | `customizable-select` | Limited | - | - | Firefox |
 
-All rows read on 2026-11-24 (verified) [SRC-WEB-030]. The "Missing in" column
+All rows read on 2026-11-24, subgrid on 2026-11-29 (verified) [SRC-WEB-030]. The "Missing in" column
 comes from the browser implementation list of the same response.
 
 ## Use notes
 
 - **Container queries.** Components respond to their container; page layout
   stays on media queries (`visual-craft.md`).
+- **Subgrid.** Cards in a row share the grid's rows (`grid-row: span N;
+  grid-template-rows: subgrid`), so a title or a value that wraps onto more
+  lines does not push the next part below its neighbors' (`layout.alignment`
+  in `design-review`). Use it by default for any repeated card row.
 - **`:has()`.** Good for parent state, such as a card with an image or a form
   group with an invalid field. Keep selectors cheap and local; a `:has()` on
   `body` re-evaluates on every DOM change (hypothesis).

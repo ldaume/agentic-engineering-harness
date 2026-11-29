@@ -6,6 +6,12 @@ current versions live in [`skills-lock.json`](./skills-lock.json). See
 
 ## Recent releases
 
+- `quality-sweep` 1.2.0: each new failure carries its known fix (`REMEDIES` in `sweep.py`, printed under the finding), and the Skill runs a fix loop without asking: apply the fix, sweep the same scope again, up to three rounds, asking only when a fix would cut content, change a brand choice or reword a claim. Tests added first.
+
+- `frontend-craft` 1.11.0: layout and type defaults that the design loop otherwise reports afterwards, applied when building or touching a screen: subgrid for repeated card rows, balanced headings and pretty copy, no text under 12 px, no fixed heights on text boxes, optically aligned chips, one accent and one primary action; and the quality sweep before push.
+
+- `design-web` 1.4.2: subgrid in the Baseline table (Widely since 2026-03-15) with a use note.
+
 - `design-review` 1.13.0: the design loop asks seven design fundamentals and slop tells in a Jev call of its own on the desktop shot (`design.color`, `design.cta`, `design.balance`, `tell.centered`, `tell.ai-sparkle`, `tell.logo-wall`, `tell.generic-saas`), each kept because it separated a page that breaks it from a base page, the other variants and 18 real clean pages in a spike; grouping, spacing rhythm, heading contrast, component consistency and gradient headlines were measured and dropped. A gateway key that is refused (no card on file) no longer switches the visual tier off: Jev falls back to TypeSafe and the escalation model is skipped with a note. Tests added first.
 
 - `writing-core` 1.8.3: the Jev tier of `quality_gate.py` falls back to `TYPESAFE_API_KEY` when the gateway refuses the key (HTTP 401, 402 or 403) and says so, instead of skipping the tier. Tests added first.
