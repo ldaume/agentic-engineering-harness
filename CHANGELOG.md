@@ -6,6 +6,8 @@ current versions live in [`skills-lock.json`](./skills-lock.json). See
 
 ## Recent releases
 
+- `quality-sweep` 1.3.1: the evidence records `visual`, whether Jev saw the screenshots, and the run warns when it did not; the Skill's first step loads the model key the harness provides, because the design loop reads it from the environment only and a session that forgot it swept on the exact tiers alone and still passed. Tests added first.
+
 - `quality-sweep` 1.3.0: a screenshot question Jev could not decide and no model decided is listed as open, with its question and the shots, and the agent running the sweep judges it (`sweep.py judge --verdict pass|fail --reason`); the sweep stays open and `check` refuses until every question is judged, so an unsure case cannot pass silently. No API model is needed for it: the coding agent is the vision model. A `fail` becomes a new failure with its fix. Tests added first.
 
 - `design-review` 1.14.0: the design loop report lists `unsure`, every screenshot question that neither Jev nor the escalation model decided, with its instructions and the screenshot paths to open. Tests added first.
