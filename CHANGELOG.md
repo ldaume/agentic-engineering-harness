@@ -6,6 +6,10 @@ current versions live in [`skills-lock.json`](./skills-lock.json). See
 
 ## Recent releases
 
+- `quality-sweep` 1.3.0: a screenshot question Jev could not decide and no model decided is listed as open, with its question and the shots, and the agent running the sweep judges it (`sweep.py judge --verdict pass|fail --reason`); the sweep stays open and `check` refuses until every question is judged, so an unsure case cannot pass silently. No API model is needed for it: the coding agent is the vision model. A `fail` becomes a new failure with its fix. Tests added first.
+
+- `design-review` 1.14.0: the design loop report lists `unsure`, every screenshot question that neither Jev nor the escalation model decided, with its instructions and the screenshot paths to open. Tests added first.
+
 - `quality-sweep` 1.2.0: each new failure carries its known fix (`REMEDIES` in `sweep.py`, printed under the finding), and the Skill runs a fix loop without asking: apply the fix, sweep the same scope again, up to three rounds, asking only when a fix would cut content, change a brand choice or reword a claim. Tests added first.
 
 - `frontend-craft` 1.11.0: layout and type defaults that the design loop otherwise reports afterwards, applied when building or touching a screen: subgrid for repeated card rows, balanced headings and pretty copy, no text under 12 px, no fixed heights on text boxes, optically aligned chips, one accent and one primary action; and the quality sweep before push.

@@ -89,7 +89,7 @@
       "source": "local",
       "sourceType": "path",
       "skillPath": "skills/design/design-review/SKILL.md",
-      "version": "1.13.0"
+      "version": "1.14.0"
     },
     "design-slides": {
       "source": "local",
@@ -203,7 +203,7 @@
       "source": "local",
       "sourceType": "path",
       "skillPath": "skills/design/quality-sweep/SKILL.md",
-      "version": "1.2.0"
+      "version": "1.3.0"
     },
     "renovate": {
       "source": "local",

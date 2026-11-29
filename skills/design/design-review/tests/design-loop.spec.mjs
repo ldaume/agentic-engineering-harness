@@ -1,7 +1,7 @@
 // Run: npx playwright test -c skills/design/design-review/tests
 // The model calls are stubbed: these tests check the tiers and their wiring, not a model.
 import { test, expect } from "@playwright/test";
-import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, symlinkSync } from "node:fs";
+import { existsSync, readFileSync, mkdtempSync, mkdirSync, writeFileSync, symlinkSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -111,6 +111,34 @@ test("given the gateway refuses (no card on file) and a TypeSafe key is set, Jev
   expect(r.findings.some((f) => f.tier === "jev" && f.status === "fail")).toBe(true);
   expect(inner.calls.some((c) => c.url.includes("api.typesafe.ai"))).toBe(true);
   expect(r.notes.some((n) => /gateway refused \(HTTP 403\)/.test(n))).toBe(true);
+});
+
+// A TypeSafe-only fetch: Jev answers every noul with p, every score with `score`.
+function typesafeFetch(p, score = 3) {
+  const calls = [];
+  const fn = async (url, init) => {
+    const body = JSON.parse(init.body); calls.push({ url, body });
+    const answers = Object.fromEntries(Object.entries(body.questions).map(([id, q]) => [id, q.type === "score" ? { type: "score", score } : { noul: p }]));
+    return Response.json({ answers, usage: { input_tokens: 1000 } });
+  };
+  fn.calls = calls;
+  return fn;
+}
+
+test("given Jev unsure and no escalation model, the report lists each open question with its instructions and the shots to look at", async ({ page }) => {
+  await page.setContent(fixture("clean.html"));
+  const r = await review(page, { env: { TYPESAFE_API_KEY: "ts" }, fetch: typesafeFetch(0.5), outDir: out() });
+  const open = Object.fromEntries(r.unsure.map((u) => [u.rule, u]));
+  expect(open["tell.misaligned-cards"].instructions).toMatch(/row of cards/);
+  expect(open["design.cta"].instructions).toMatch(/main action/);
+  expect(open["tell.misaligned-cards"].shots.length).toBeGreaterThan(0);
+  for (const shot of open["tell.misaligned-cards"].shots) expect(existsSync(shot), shot).toBe(true);
+});
+
+test("given Jev unsure and the escalation model deciding, nothing is left open", async ({ page }) => {
+  await page.setContent(fixture("clean.html"));
+  const r = await review(page, { env: { AI_GATEWAY_API_KEY: "test" }, fetch: stubFetch({ p: 0.5, score: 3, fail: false }), outDir: out() });
+  expect(r.unsure).toEqual([]);
 });
 
 test("given a sticky header with backdrop blur and a small gradient button, the DOM tier flags neither", async ({ page }) => {

@@ -331,6 +331,42 @@ class Remedies(unittest.TestCase):
             self.assertGreater(len(fix), 20, rule)
 
 
+class OpenQuestions(unittest.TestCase):
+    def setUp(self):
+        self.repo = make_repo()
+        git(self.repo, "branch", "base")
+        commit(self.repo, "src/components/Footer.astro", "<footer>new</footer>")
+        self.cfg = sweep.load_config(self.repo)
+        design = lambda url, out: [{"rule": "tell.misaligned-cards", "element": "", "status": "open",
+                                    "detail": {"question": "Does a line miss the same part of a neighboring card?", "shots": ["/tmp/desktop-light.png"]}}]
+        self.evidence = sweep.run(self.repo, self.cfg, ["/"], design=design, writing=lambda u, o: {"errors": [], "warnings": []})
+
+    def test_given_a_screenshot_question_jev_could_not_decide_when_checked_then_the_sweep_waits_for_the_agent(self):
+        self.assertEqual(self.evidence["status"], "open")
+        self.assertEqual(self.evidence["open"][0]["shots"], ["/tmp/desktop-light.png"])
+        ok, message = sweep.check(self.repo, "base")
+        self.assertFalse(ok)
+        self.assertIn("judge", message)
+
+    def test_given_the_agent_judges_it_clean_with_a_reason_when_checked_then_it_passes(self):
+        sweep.judge(self.repo, "/", "tell.misaligned-cards", "pass", "cards line up on a subgrid, checked on the desktop shot")
+        evidence = json.loads((self.repo / sweep.EVIDENCE).read_text())
+        self.assertEqual((evidence["status"], evidence["open"]), ("pass", []))
+        self.assertEqual(evidence["judged"][0]["reason"], "cards line up on a subgrid, checked on the desktop shot")
+        self.assertTrue(sweep.check(self.repo, "base")[0])
+
+    def test_given_the_agent_judges_it_broken_when_read_then_it_is_a_new_failure_with_its_fix(self):
+        sweep.judge(self.repo, "/", "tell.misaligned-cards", "fail", "key-figure labels sit 14 px apart")
+        evidence = json.loads((self.repo / sweep.EVIDENCE).read_text())
+        self.assertEqual(evidence["status"], "fail")
+        self.assertEqual(evidence["new_failures"][0]["tool"], "agent")
+        self.assertIn("subgrid", evidence["new_failures"][0]["fix"])
+
+    def test_given_no_reason_when_judged_then_it_refuses(self):
+        with self.assertRaises(SystemExit):
+            sweep.judge(self.repo, "/", "tell.misaligned-cards", "pass", "")
+
+
 class Check(unittest.TestCase):
     def setUp(self):
         self.repo = make_repo()

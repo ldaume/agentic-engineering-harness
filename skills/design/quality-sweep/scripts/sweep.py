@@ -3,6 +3,9 @@
 
     sweep.py scope [--base REF | --all]          print the URLs a change reaches
     sweep.py run   [--base REF | --all | --url /path ...] [--jev] [--audience TEXT]
+    sweep.py judge --url /path --rule RULE --verdict pass|fail --reason TEXT
+                                                  record your verdict on a screenshot question Jev
+                                                  could not decide (open the shots it names first)
     sweep.py keep  --rule RULE --reason TEXT [--url /path] [--everywhere]
                                                   move the last run's new failures of RULE into
                                                   the baseline with the reason
@@ -74,6 +77,7 @@ def phone_only(finding, below=PHONE_MAX_PX):
 # instead of asking. A rule missing here needs judgment; content and brand choices are asked.
 REMEDIES = {
     "layout.alignment": "put the cards on CSS subgrid (grid-row: span N; grid-template-rows: subgrid) so matching parts share rows",
+    "tell.misaligned-cards": "put the cards on CSS subgrid (grid-row: span N; grid-template-rows: subgrid) so matching parts share rows",
     "type.small-text": "raise the text to at least 12 px; if it no longer fits, cut content (ask which) rather than shrink it",
     "type.widow": "text-wrap: balance on headings, text-wrap: pretty on copy; reword only if one long word remains",
     "layout.edge-near-miss": "line the text edges up exactly: same padding, or pull chips out by border plus padding",
@@ -278,8 +282,11 @@ def design_loop(cfg, node="node"):
         if proc.returncode not in (0, 1) or not report.exists():
             return [{"rule": "sweep.error", "element": "design-loop", "status": "fail", "detail": (proc.stderr or proc.stdout)[-400:]}]
         data = json.loads(report.read_text(encoding="utf-8"))
-        return [{"rule": f["rule"], "element": str(f.get("evidence", {}).get("element") or f.get("evidence", {}).get("diagram") or ""),
-                 "status": f.get("status"), "detail": f.get("evidence", {})} for f in data.get("findings", [])]
+        found = [{"rule": f["rule"], "element": str(f.get("evidence", {}).get("element") or f.get("evidence", {}).get("diagram") or ""),
+                  "status": f.get("status"), "detail": f.get("evidence", {})} for f in data.get("findings", []) if f.get("status") != "unsure"]
+        # Questions neither Jev nor a model decided: the agent running the sweep opens the shots and judges.
+        return found + [{"rule": u["rule"], "element": "", "status": "open", "detail": {"question": u.get("instructions", ""), "shots": u.get("shots", [])}}
+                        for u in data.get("unsure", [])]
     return check
 
 
@@ -330,7 +337,7 @@ def writing_gate(cfg, jev=False, audience=None, repo="."):
 def run(repo, cfg, urls, design, writing, mode="scoped"):
     repo = Path(repo)
     kept = load_baseline(repo)
-    failures, pages = [], {}
+    failures, pages, open_questions = [], {}, []
     started = fingerprint(repo, cfg)
     fixed = {u for rel in tree_files(repo) if any(fnmatch.fnmatch(rel, g) for g in cfg.get("fixed", [])) for u in page_urls(cfg, rel)}
     for url in urls:
@@ -340,6 +347,8 @@ def run(repo, cfg, urls, design, writing, mode="scoped"):
             found = [dict(f, status="n/a: fixed layout") if f.get("rule") in RESPONSIVE or phone_only(f, cfg.get("fixed_width", PHONE_MAX_PX)) else f for f in found]
         gate = writing(url, out / "writing")
         fails = [dict(f, url=url, tool="design") for f in found if f.get("status") == "fail"]
+        open_questions += [{"url": url, "rule": f["rule"], "question": f["detail"].get("question", ""), "shots": f["detail"].get("shots", [])}
+                           for f in found if f.get("status") == "open"]
         fails += [dict(url=url, tool="writing", rule=e.split(":", 1)[0].strip(), element=e.split(":", 1)[-1].strip()) for e in gate.get("errors", [])]
         failures += fails
         pages[url] = {"failures": len(fails), "advisory": [f["rule"] for f in found if f.get("status") != "fail"], "warnings": gate.get("warnings", []),
@@ -348,7 +357,8 @@ def run(repo, cfg, urls, design, writing, mode="scoped"):
         failures.append({"url": "*", "tool": "sweep", "rule": "sweep.changed", "element": "watched files changed during the sweep; run it again"})
     fresh = [dict(f, fix=REMEDIES.get(f["rule"])) for f in new_failures(failures, kept)]
     evidence = {
-        "status": "fail" if fresh else "pass", "fingerprint": started, "mode": mode,
+        "status": "fail" if fresh else "open" if open_questions else "pass", "fingerprint": started, "mode": mode,
+        "open": open_questions, "judged": [],
         "at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "urls": urls,
         "new_failures": fresh, "kept": len(failures) - len(fresh), "pages": pages,
     }
@@ -374,6 +384,11 @@ def check(repo, base):
         return False, f"the last sweep ran on hand-picked URLs (--url), which does not cover a change; {hint}"
     if evidence.get("fingerprint") != fingerprint(repo, cfg):
         return False, f"the last sweep ({evidence.get('at')}) is older than the current tree; {hint}"
+    if evidence.get("status") == "open":
+        q = evidence["open"][0]
+        return False, (f"{len(evidence['open'])} screenshot question(s) Jev could not decide, first {q['url']} {q['rule']}: open "
+                       f"{', '.join(q['shots']) or 'the shots'}, answer \"{q['question']}\", and record it with "
+                       f"`sweep.py judge --url {q['url']} --rule {q['rule']} --verdict pass|fail --reason ...`")
     if evidence.get("status") != "pass":
         first = (evidence.get("new_failures") or [{}])[0]
         return False, f"the last sweep found {len(evidence.get('new_failures', []))} new failure(s), first {first.get('url')} {first.get('rule')} {first.get('element')}; fix them or keep them with a reason in {BASELINE_FILE}"
@@ -403,9 +418,30 @@ def keep(repo, rule, reason, url=None, everywhere=False):
     before = len(evidence["new_failures"])
     evidence["new_failures"] = new_failures(evidence["new_failures"], data["kept"])
     evidence["kept"] += before - len(evidence["new_failures"])
-    evidence["status"] = "fail" if evidence["new_failures"] else "pass"
+    evidence["status"] = "fail" if evidence["new_failures"] else "open" if evidence.get("open") else "pass"
     (repo / EVIDENCE).write_text(json.dumps(evidence, indent=2, ensure_ascii=False), encoding="utf-8")
     return added
+
+
+def judge(repo, url, rule, verdict, reason):
+    """Record the agent's verdict on a screenshot question Jev could not decide."""
+    if not reason.strip():
+        raise SystemExit("a judged question needs a reason: what you saw on the shot")
+    if verdict not in ("pass", "fail"):
+        raise SystemExit("verdict is pass or fail")
+    repo = Path(repo)
+    evidence = json.loads((repo / EVIDENCE).read_text(encoding="utf-8"))
+    match = [q for q in evidence.get("open", []) if q["url"] == url and q["rule"] == rule]
+    if not match:
+        raise SystemExit(f"no open question {rule} on {url}")
+    evidence["open"] = [q for q in evidence["open"] if q not in match]
+    if verdict == "fail":
+        evidence["new_failures"].append({"url": url, "tool": "agent", "rule": rule, "element": "", "detail": {"reason": reason.strip()}, "fix": REMEDIES.get(rule)})
+    else:
+        evidence.setdefault("judged", []).append({"url": url, "rule": rule, "reason": reason.strip()})
+    evidence["status"] = "fail" if evidence["new_failures"] else "open" if evidence["open"] else "pass"
+    (repo / EVIDENCE).write_text(json.dumps(evidence, indent=2, ensure_ascii=False), encoding="utf-8")
+    return evidence["status"]
 
 
 def default_base(repo):
@@ -479,7 +515,8 @@ def stop(proc, base_url):
 
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    p.add_argument("command", choices=["scope", "run", "check", "keep"])
+    p.add_argument("command", choices=["scope", "run", "check", "keep", "judge"])
+    p.add_argument("--verdict", choices=["pass", "fail"], help="judge: your verdict on the open screenshot question")
     p.add_argument("--rule", help="keep: the rule whose new failures move into the baseline")
     p.add_argument("--reason", help="keep: why they stay; required")
     p.add_argument("--everywhere", action="store_true", help="keep: one entry per element for every URL")
@@ -497,6 +534,11 @@ def main(argv=None):
         ok, message = check(repo, base)
         print(("OK: " if ok else "QUALITY SWEEP MISSING: ") + message)
         return 0 if ok else 1
+    if a.command == "judge":
+        if not (a.url and a.rule and a.verdict):
+            raise SystemExit("judge needs --url, --rule, --verdict and --reason")
+        print(f"recorded; sweep status now {judge(repo, a.url[0], a.rule, a.verdict, a.reason or '')}")
+        return 0
     if a.command == "keep":
         if not a.rule:
             raise SystemExit("keep needs --rule and --reason")
@@ -520,9 +562,11 @@ def main(argv=None):
             stop(server, cfg["base_url"])
     for f in evidence["new_failures"]:
         print(f"NEW {f['url']} {f['tool']} {f['rule']} {f['element']}" + (f"\n    fix: {f['fix']}" if f.get("fix") else ""))
+    for q in evidence["open"]:
+        print(f"OPEN {q['url']} {q['rule']}: {q['question']}\n    look at: {', '.join(q['shots'])}")
     warned = sum(len(p["warnings"]) for p in evidence["pages"].values())
-    print(f"{evidence['status'].upper()}: {len(urls)} page(s), {len(evidence['new_failures'])} new failure(s), {evidence['kept']} kept, {warned} writing warning(s) to judge; {EVIDENCE}")
-    return 1 if evidence["new_failures"] else 0
+    print(f"{evidence['status'].upper()}: {len(urls)} page(s), {len(evidence['new_failures'])} new failure(s), {len(evidence['open'])} open screenshot question(s), {evidence['kept']} kept, {warned} writing warning(s) to judge; {EVIDENCE}")
+    return 1 if evidence["status"] != "pass" else 0
 
 
 if __name__ == "__main__":

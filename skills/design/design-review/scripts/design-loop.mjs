@@ -1333,8 +1333,17 @@ export async function review(page, { env = process.env, fetch = globalThis.fetch
     }
     if (diagrams.length) tiers.diagrams = `${diagrams.length} shot, dom ${diagrams.some((g) => g.jev?.failed) ? "ran, jev failed on some" : "and jev ran"}`;
   }
+  // Questions neither Jev nor a model decided go to the agent running the loop, with the shots to
+  // open: it is a vision model too, so no API is needed for them, and none stays silently open.
+  const decided = new Set([...findings.filter((f) => f.status !== "unsure").map((f) => f.rule), ...passed]);
+  const asked = [...VISUAL_RULES, ...DESIGN_RULES, SPARSE_RULE];
+  const unsure = Object.entries(verdicts).filter(([id, v]) => v.status === "unsure" && !decided.has(id)).map(([id, v]) => {
+    const names = DESIGN_RULES.some((x) => x.id === id) ? VISUAL_SHOTS.slice(0, 1) : VISUAL_SHOTS;
+    return { rule: id, instructions: asked.find((x) => x.id === id)?.instructions ?? "", probability: v.probability ?? null, score: v.score ?? null,
+             shots: shots.filter((x) => names.includes(x.name)).map((x) => x.path) };
+  });
   const report = {
-    url: page.url(), tiers, notes, findings, passed, escalated, jev: verdicts,
+    url: page.url(), tiers, notes, findings, passed, escalated, jev: verdicts, unsure,
     cost_usd: { jev: +cost.jev.toFixed(6), llm: +cost.llm.toFixed(6) },
     seconds: +((Date.now() - started) / 1000).toFixed(1),
     shots: shots.map(({ base64, ...s }) => s),

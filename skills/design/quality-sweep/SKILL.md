@@ -32,12 +32,19 @@ costlier step never reviews what an earlier one already rejects.
    fails the run.
 5. Read what the scripts cannot decide: writing warnings, advisory design
    findings, and figures (`plain-numbers` when the page carries metrics).
-6. Fix loop, without asking: apply the fix each new failure carries
+6. Open screenshot questions: a question Jev could not decide, with no
+   escalation model to decide it, is listed as `OPEN` with its question and
+   the shots. You are a vision model: open each shot, answer that exact
+   question for every card row, button or region it names, and record it
+   with `sweep.py judge --url --rule --verdict pass|fail --reason`. The sweep
+   stays open, and the push hook refuses, until every question is judged; a
+   `fail` becomes a new failure with its fix.
+7. Fix loop, without asking: apply the fix each new failure carries
    (`fix` in the evidence and the output, from `REMEDIES` in `sweep.py`),
    sweep the same scope again, and repeat up to three rounds. Ask a person
    only when a fix would cut content, change a brand choice, or reword a
    claim; keep a finding with its reason only when a person decided it.
-7. Before merging a material change, one fresh-context review
+8. Before merging a material change, one fresh-context review
    (`review-rounds` or `grill-harness-with-docs` where installed), because a
    summed metric or a claim that overstates the record passes every script.
 
