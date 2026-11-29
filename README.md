@@ -155,19 +155,19 @@ codex plugin marketplace add ldaume/agentic-engineering-harness     # Codex
 
 | Family | Plugin | Claude Code | Codex |
 |---|---|---|---|
-| Backend | `aeh-backend` | `/plugin install aeh-backend@agentic-engineering-harness` | `codex plugin add aeh-backend@agentic-engineering-harness` |
-| Design | `aeh-design` | `/plugin install aeh-design@agentic-engineering-harness` | `codex plugin add aeh-design@agentic-engineering-harness` |
-| Engineering | `aeh-engineering` | `/plugin install aeh-engineering@agentic-engineering-harness` | `codex plugin add aeh-engineering@agentic-engineering-harness` |
-| Frontend | `aeh-frontend` | `/plugin install aeh-frontend@agentic-engineering-harness` | `codex plugin add aeh-frontend@agentic-engineering-harness` |
-| Infrastructure | `aeh-infrastructure` | `/plugin install aeh-infrastructure@agentic-engineering-harness` | `codex plugin add aeh-infrastructure@agentic-engineering-harness` |
-| Product | `aeh-product` | `/plugin install aeh-product@agentic-engineering-harness` | `codex plugin add aeh-product@agentic-engineering-harness` |
-| Testing | `aeh-testing` | `/plugin install aeh-testing@agentic-engineering-harness` | `codex plugin add aeh-testing@agentic-engineering-harness` |
-| Writing | `aeh-writing` | `/plugin install aeh-writing@agentic-engineering-harness` | `codex plugin add aeh-writing@agentic-engineering-harness` |
+| Backend | `ldaume-backend` | `/plugin install ldaume-backend@ldaume` | `codex plugin add ldaume-backend@ldaume` |
+| Design | `ldaume-design` | `/plugin install ldaume-design@ldaume` | `codex plugin add ldaume-design@ldaume` |
+| Engineering | `ldaume-engineering` | `/plugin install ldaume-engineering@ldaume` | `codex plugin add ldaume-engineering@ldaume` |
+| Frontend | `ldaume-frontend` | `/plugin install ldaume-frontend@ldaume` | `codex plugin add ldaume-frontend@ldaume` |
+| Infrastructure | `ldaume-infrastructure` | `/plugin install ldaume-infrastructure@ldaume` | `codex plugin add ldaume-infrastructure@ldaume` |
+| Product | `ldaume-product` | `/plugin install ldaume-product@ldaume` | `codex plugin add ldaume-product@ldaume` |
+| Testing | `ldaume-testing` | `/plugin install ldaume-testing@ldaume` | `codex plugin add ldaume-testing@ldaume` |
+| Writing | `ldaume-writing` | `/plugin install ldaume-writing@ldaume` | `codex plugin add ldaume-writing@ldaume` |
 
 Some Skills route to Skills in another family: `frontend-craft` and
 `design-core` send the agent to the design loop in `design-review`, and
 `quality-sweep` runs the writing gate from `writing-core`. Install those
-families together (`aeh-frontend`, `aeh-design`, `aeh-writing`).
+families together (`ldaume-frontend`, `ldaume-design`, `ldaume-writing`).
 
 pi installs the whole catalog as one package; pin it to a release tag rather
 than the moving default branch:

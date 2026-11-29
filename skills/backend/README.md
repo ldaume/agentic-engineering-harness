@@ -16,14 +16,14 @@ In Claude Code:
 
 ```text
 /plugin marketplace add ldaume/agentic-engineering-harness
-/plugin install aeh-backend@agentic-engineering-harness
+/plugin install ldaume-backend@ldaume
 ```
 
 In Codex:
 
 ```bash
 codex plugin marketplace add ldaume/agentic-engineering-harness
-codex plugin add aeh-backend@agentic-engineering-harness
+codex plugin add ldaume-backend@ldaume
 ```
 
 pi installs every family at once; see [Install](../../README.md#install).

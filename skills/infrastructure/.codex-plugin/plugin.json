@@ -1,5 +1,5 @@
 {
-  "name": "aeh-infrastructure",
+  "name": "ldaume-infrastructure",
   "version": "6.9.4",
   "description": "The infrastructure Skills of the agentic engineering harness: ansible-automation, gitea-actions, gitea-tea, manage-infrastructure-as-code, multi-stage-dockerfile, secure-linux-web-hosting.",
   "author": {
