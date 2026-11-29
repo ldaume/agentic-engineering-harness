@@ -53,7 +53,7 @@
       "source": "local",
       "sourceType": "path",
       "skillPath": "skills/design/design-core/SKILL.md",
-      "version": "1.6.1"
+      "version": "1.7.0"
     },
     "design-dataviz": {
       "source": "local",
@@ -198,6 +198,12 @@
       "sourceType": "path",
       "skillPath": "skills/product/product-craft/SKILL.md",
       "version": "1.6.2"
+    },
+    "quality-sweep": {
+      "source": "local",
+      "sourceType": "path",
+      "skillPath": "skills/design/quality-sweep/SKILL.md",
+      "version": "1.0.0"
     },
     "renovate": {
       "source": "local",
