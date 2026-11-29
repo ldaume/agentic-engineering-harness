@@ -51,7 +51,8 @@ for (const colorScheme of ["light", "dark"]) {
 
 In a browser console paste `(` + the file + `)({ level: "aa" })`. The default
 level is `aa`: contrast 4.5:1 (3:1 for large text, 24 px or 18.66 px bold),
-targets 24 px outside inline text, no overflow. Text size 16 px, line height
+targets 24 px outside inline text unless the target's 24 px circle meets no
+other target (the 2.5.8 spacing exception), no overflow. Text size 16 px, line height
 1.5 on p/li/dd/td and 45 to 75 characters per line come back as `notes`.
 Level `aaa` makes text size and line height failures, raises contrast to 7:1
 (4.5:1 large) and targets to 44 px, and fails a line above 80 characters, the
@@ -60,7 +61,8 @@ reading target". A target is the largest box among an input and its labels, so
 a visually hidden radio inside a 44 px label (a segmented control) is the
 label's size. Line height 1.5 is 1.4.8, a different criterion from 1.4.12,
 which is about surviving user overrides. Diagram sources (`.mermaid`), script
-and style are skipped; background images are not composited. Worked tests:
+and style are skipped; background images are not composited, so gradient
+text (`background-clip: text`) comes back as a contrast note for a person. Worked tests:
 `tests/reading-audit.spec.mjs` with `tests/playwright.config.mjs` (`npx playwright test -c skills/design/design-review/tests`).
 
 ## Card rows

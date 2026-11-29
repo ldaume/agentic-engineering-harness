@@ -6,6 +6,8 @@ current versions live in [`skills-lock.json`](./skills-lock.json). See
 
 ## Recent releases
 
+- `design-review` 1.12.0: the reading audit applies the WCAG 2.5.8 spacing exception at AA, so an undersized target whose 24 px circle meets no other target passes (AAA keeps 44 px with no exception), and gradient text painted through `background-clip: text` is a contrast note for a person instead of a 1:1 failure on its transparent color. Both were false failures on a real site audit; tests added first, two target tests now place a neighbor in reach.
+
 - `scaffold-harness` 3.4.1: the agent-ready audit no longer reports a Skill's `templates/` folder as an instruction file of the audited repository (no `bridge` finding for a template `AGENTS.md`), does not report a path under a host directory (`.claude/`, `.agents/`, `.codex/`, `.cursor/`, `.gemini/`) as missing because it may exist only after install, and now checks a directory named with a trailing slash. Three tests added first; no other behavior change.
 
 - Glossary rename: the domain glossary is `GLOSSARY.md`, no longer `CONTEXT.md` (`CONTEXT-MAP.md`, the repository inventory, keeps its name); this catalog's root `CONTEXT.md` is a stub that points to it. `documentation-and-adrs` 1.8.0 adds the rule to read a `CONTEXT.md` that still holds a glossary as the glossary and, where the repository may be changed, `git mv` it to `GLOSSARY.md` with a two-line stub. `completion-gate` 1.11.1, `frontend-craft` 1.10.2, `product-craft` 1.6.2, `design-slides` 1.2.2, and `learn-agentic-engineering` 2.0.2 name `GLOSSARY.md`; no other behavior change.
