@@ -282,6 +282,15 @@ class Documents(unittest.TestCase):
         evidence = sweep.run(self.repo, self.cfg, ["/en/cv"], design=lambda u, o: found, writing=self.clean)
         self.assertEqual(sorted(f["element"] for f in evidence["new_failures"]), ["div", "h2"])
 
+    def test_given_a_fixed_layout_with_its_width_when_a_finding_appears_only_below_it_then_it_does_not_fail(self):
+        cfg = dict(self.cfg, fixed_width=900)
+        found = [
+            {"rule": "layout.alignment", "element": "span", "status": "fail", "detail": {"where": ["616-840 px"]}},
+            {"rule": "layout.alignment", "element": "h3", "status": "fail", "detail": {"where": ["616-1592 px"]}},
+        ]
+        evidence = sweep.run(self.repo, cfg, ["/en/cv"], design=lambda u, o: found, writing=self.clean)
+        self.assertEqual([f["element"] for f in evidence["new_failures"]], ["h3"])
+
     def test_given_a_responsive_page_when_a_finding_appears_only_at_phone_width_then_it_still_fails(self):
         found = [{"rule": "render.text-occluded", "element": "p", "status": "fail", "detail": {"where": ["390 light"]}}]
         self.assertEqual(sweep.run(self.repo, self.cfg, ["/"], design=lambda u, o: found, writing=self.clean)["status"], "fail")
