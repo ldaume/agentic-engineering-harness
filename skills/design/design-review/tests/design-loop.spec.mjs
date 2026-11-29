@@ -317,6 +317,21 @@ test("given a row of cards whose texts wrap differently, the alignment check rep
   expect(hits[0].required).toBe("within 4 px");
 });
 
+test("given key-figure cards whose block heading wraps above an inline line, the alignment check reports the drifting inline part", async ({ page }) => {
+  const hits = await align(page, "align-inline-drift.html");
+  expect(hits.length).toBe(1);
+  expect(hits[0].element).toContain("> span (child 2)");
+  expect(hits[0].text).toBe("from code to CTO level");
+});
+
+test("given the same key-figure cards built with subgrid, the alignment check passes", async ({ page }) => {
+  expect(await align(page, "align-inline-subgrid.html")).toEqual([]);
+});
+
+test("given cards whose inline links share the line after the heading, the alignment check passes", async ({ page }) => {
+  expect(await align(page, "align-inline-row.html")).toEqual([]);
+});
+
 test("given the same row built with subgrid, the alignment check passes", async ({ page }) => {
   expect(await align(page, "align-subgrid.html")).toEqual([]);
 });

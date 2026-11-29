@@ -6,6 +6,8 @@ current versions live in [`skills-lock.json`](./skills-lock.json). See
 
 ## Recent releases
 
+- `design-review` 1.12.1: the card alignment check (`layout.alignment`) counts an inline child that starts on its own line as a part of the card, so a row of key-figure cards whose block heading wraps above an inline `span` is reported; it compared only block children and so saw one part per card and passed a 14 px drift on generated one-pagers that a person spotted. Inline children sharing one line stay one part. Tests added first.
+
 - `quality-sweep` 1.1.2: config `fixed_width` sets the width a `fixed` page is laid out at, and findings seen only below it are not applicable (default 600 px as before); one-pagers laid out at 900 px reported misaligned project cards only in the 616 to 840 px band of the width sweep, while they line up exactly at their real width. Tests added first.
 
 - `quality-sweep` 1.1.1: on a `fixed` page, any finding the design loop saw only below 600 px is not applicable, not only the three phone-width rules; one-pagers squeezed to 390 px reported text covered by their own cards in 21 places that do not exist at their real width. Tests added first.

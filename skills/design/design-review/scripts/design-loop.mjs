@@ -212,6 +212,8 @@ export function decide(rule, answer = {}) {
 // children each) must line up part by part: the same child's top, a divider's included, may
 // differ by at most TOL px, unless the bottoms line up (a part that grows to fill the card).
 // A wrapped row is compared per visual row; fewer than 3 in a row is not a card row.
+// A part is a block child, or an inline child that starts below the previous part (a block
+// heading over an inline span); inline children sharing one line stay one part.
 // Limit: structure is compared by tag sequence, four levels deep; cards of different build are skipped.
 export function alignmentAudit() {
   const TOL = 4;
@@ -221,8 +223,13 @@ export function alignmentAudit() {
   const spread = (xs) => Math.round(Math.max(...xs) - Math.min(...xs));
   const out = [];
   const divider = (el) => el.tagName === "HR" || parseFloat(getComputedStyle(el).borderTopWidth) > 0;
+  const parts = (el) => kids(el).reduce((acc, c) => {
+    const prev = acc[acc.length - 1];
+    if (block(c) || !prev || c.getBoundingClientRect().top >= prev.getBoundingClientRect().bottom - 1) acc.push(c);
+    return acc;
+  }, []);
   const compare = (cards, depth, label) => {
-    const lists = cards.map((c) => kids(c).filter(block));
+    const lists = cards.map(parts);
     if (lists.some((l) => l.map((e) => e.tagName).join() !== lists[0].map((e) => e.tagName).join())) return;
     // A wrapper with one child (li > a) is not a part: the parts are one level down.
     if (lists[0].length === 1 && depth < 4) return compare(lists.map((l) => l[0]), depth + 1, label);
