@@ -16,6 +16,8 @@
 //       as a note, "above the 45-75 reading target".
 // A target is measured at the largest box among an input and its labels
 // (input.labels): a visually hidden radio inside a 44px label is the label's size.
+// At AA an undersized target passes when its 24px circle meets no other target (2.5.8 spacing).
+// Gradient text (background-clip: text) is a contrast note: its stops need a person.
 // Too-narrow columns are only checked at 768px and wider; phones are narrow by nature.
 // Limits: background images and gradients are not composited; text on them
 // needs a person.
@@ -66,6 +68,14 @@
   const visible = (el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden";
   const skipped = (el) => el.closest(SKIP) !== null;
   const hasOwnText = (el) => [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
+  // Text painted by a background through background-clip: text has a transparent color.
+  const gradientText = (el) => {
+    for (let n = el; n; n = n.parentElement) {
+      const s = getComputedStyle(n);
+      if ((s.backgroundClip === "text" || s.webkitBackgroundClip === "text") && s.backgroundImage !== "none") return true;
+    }
+    return false;
+  };
   const snippet = (el) => el.textContent.trim().replace(/\s+/g, " ").slice(0, 40);
   const out = { contrast: [], fontSize: [], lineHeight: [], lineLength: [], targets: [], overflow: [] };
   const notes = { contrast: [], fontSize: [], lineHeight: [], lineLength: [], targets: [], overflow: [] };
@@ -80,7 +90,8 @@
     const large = size >= 24 || (size >= 18.66 && parseInt(cs.fontWeight, 10) >= 700);
     const need = AAA ? (large ? 4.5 : 7) : large ? 3 : 4.5;
     const got = Math.round(ratio(fg, bg) * 100) / 100;
-    if (got < need) add("contrast", el, got, need);
+    if (rgba(cs.color)[3] === 0 && gradientText(el)) notes.contrast.push({ element: name(el), text: snippet(el), observed: "gradient text", required: "each gradient stop at " + need + ":1, checked by hand" });
+    else if (got < need) add("contrast", el, got, need);
 
     if (el.matches("p, li, dd, td")) {
       if (size < 16) add("fontSize", el, size, 16);
@@ -113,16 +124,25 @@
   }
 
   const interactive = 'a[href], button, input:not([type="hidden"]), select, textarea, summary, [role="button"], [role="link"]';
+  const min = AAA ? 44 : 24;
+  const targets = [];
   for (const el of document.body.querySelectorAll(interactive)) {
     if (skipped(el) || !visible(el)) continue;
     const inline = el.matches("a") && getComputedStyle(el).display === "inline" && el.parentElement &&
       [...el.parentElement.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
     if (inline) continue; // 2.5.8 and 2.5.5 exempt targets inside a sentence
-    const min = AAA ? 44 : 24;
     // The label is the real target of a hidden or small input.
     const boxes = [el, ...(el.labels || [])].map((n) => n.getBoundingClientRect());
     const r = boxes.reduce((a, b) => (b.width * b.height > a.width * a.height ? b : a));
-    if (r.width < min || r.height < min) add("targets", el, Math.round(r.width) + "x" + Math.round(r.height), `at least ${min}x${min} px`);
+    targets.push({ el, r, small: r.width < min || r.height < min, c: [r.left + r.width / 2, r.top + r.height / 2] });
+  }
+  // 2.5.8 spacing exception: a 24 px circle centred on an undersized target meets no other target
+  // and no other undersized target's circle. AAA (2.5.5) has no spacing exception.
+  const gap = (c, r) => Math.hypot(Math.max(r.left - c[0], 0, c[0] - r.right), Math.max(r.top - c[1], 0, c[1] - r.bottom));
+  const spaced = (t) => !AAA && targets.every((o) => o === t || o.el.contains(t.el) || t.el.contains(o.el) ||
+    (gap(t.c, o.r) >= 12 && (!o.small || Math.hypot(t.c[0] - o.c[0], t.c[1] - o.c[1]) >= 24)));
+  for (const t of targets) {
+    if (t.small && !spaced(t)) add("targets", t.el, Math.round(t.r.width) + "x" + Math.round(t.r.height), `at least ${min}x${min} px`);
   }
 
   const root = document.documentElement;

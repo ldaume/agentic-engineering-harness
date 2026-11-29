@@ -94,7 +94,7 @@ test("given a paragraph wider than 75 characters, AA notes it and AAA fails it",
 });
 
 test("given a 30px button, both levels fail 24px or 44px as set; an inline link is exempt", async ({ page }) => {
-  const html = shell(`<p>See <a href="#x">the guide</a> for more.</p><button style="height:30px;width:60px">Tiny</button><button style="height:20px;width:60px">Tinier</button>`);
+  const html = shell(`<p>See <a href="#x">the guide</a> for more.</p><div style="display:flex;flex-direction:column;align-items:start"><button style="height:30px;width:60px">Tiny</button><button style="height:20px;width:60px">Tinier</button></div>`);
   const aa = await run(page, html, { level: "aa" });
   expect(aa.findings.targets).toHaveLength(1);
   expect(aa.findings.targets[0]).toMatchObject({ observed: "60x20", required: "at least 24x24 px" });
@@ -133,8 +133,34 @@ test("given a visually hidden radio inside a 44px label, the label is the target
   for (const level of ["aa", "aaa"]) expect((await run(page, html, { level })).findings.targets).toHaveLength(0);
 });
 
-test("given a bare 16px checkbox without a label, AA reports it", async ({ page }) => {
-  const r = await run(page, shell(`<input type="checkbox" style="width:16px;height:16px;margin:0">`), { level: "aa" });
+test("given a bare 16px checkbox without a label beside a button, AA reports it", async ({ page }) => {
+  const r = await run(page, shell(`<div style="display:flex;align-items:center"><input type="checkbox" style="width:16px;height:16px;margin:0"><button style="height:44px;width:60px">OK</button></div>`), { level: "aa" });
   expect(r.findings.targets).toHaveLength(1);
   expect(r.findings.targets[0]).toMatchObject({ observed: "16x16", required: "at least 24x24 px" });
+});
+
+test("given gradient text clipped to its background, contrast is a note to check by hand, not a failure", async ({ page }) => {
+  // Given a heading painted by a gradient through background-clip: text, so its color is transparent
+  const html = shell(`<h2 style="background:linear-gradient(90deg,#065f46,#1e3a8a);-webkit-background-clip:text;background-clip:text;color:transparent">Gradient heading</h2>`);
+  // When the audit runs
+  const r = await run(page, html);
+  // Then the transparent color is not measured as 1:1, and a person is asked to check the gradient
+  expect(r.findings.contrast).toEqual([]);
+  expect(r.notes.contrast).toHaveLength(1);
+});
+
+const small = (left, top) => `<button style="position:absolute;left:${left}px;top:${top}px;width:16px;height:16px;padding:0;border:1px solid;background:transparent" aria-label="x"></button>`;
+
+test("given undersized targets 24 px apart, the 2.5.8 spacing exception passes them", async ({ page }) => {
+  // Given two 16 px buttons whose 24 px circles do not meet
+  const r = await run(page, shell(small(20, 200) + small(60, 200)));
+  // Then neither is reported
+  expect(r.findings.targets).toEqual([]);
+});
+
+test("given undersized targets packed together, both are reported", async ({ page }) => {
+  // Given two 16 px buttons 4 px apart
+  const r = await run(page, shell(small(20, 200) + small(40, 200)));
+  // Then both fail the 24 px target
+  expect(r.findings.targets).toHaveLength(2);
 });
