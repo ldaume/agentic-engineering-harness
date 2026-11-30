@@ -1011,3 +1011,12 @@ test("given the URL answers with an HTTP error, the loop refuses to review the e
   expect(() => loop.assertLoaded(null, "file:///page.html")).not.toThrow();
   expect(() => loop.assertLoaded({ status: () => 200 }, "http://127.0.0.1:1/page.html")).not.toThrow();
 });
+
+test("given a 36 px button, when the review runs, then only the touch pass at phone width fails it for the 44 px touch target", async ({ page }) => {
+  await page.setContent(fixture("clean.html").replace("</body>", '<button style="height:36px;width:120px;margin:16px">Save</button></body>'));
+  const r = await review(page, { env: {}, fetch: stubFetch(), outDir: out() });
+  const targets = r.findings.filter((f) => f.rule === "wcag.targets" && f.evidence.observed === "120x36");
+  expect(targets).toHaveLength(1);
+  expect(targets[0].evidence.where).toEqual(["390 light touch"]);
+  expect(targets[0].evidence.required).toBe("at least 44x44 px");
+});

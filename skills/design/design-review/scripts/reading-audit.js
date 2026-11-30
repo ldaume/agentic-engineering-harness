@@ -17,6 +17,9 @@
 // A target is measured at the largest box among an input and its labels
 // (input.labels): a visually hidden radio inside a 44px label is the label's size.
 // At AA an undersized target passes when its 24px circle meets no other target (2.5.8 spacing).
+// Under a coarse pointer (a touch screen) every target needs 44px at either level, with no spacing
+// exception, because a fingertip covers the gap a mouse would aim through (frontend-craft,
+// Input, Density, and Units). The result names the pointer it was measured under.
 // Gradient text (background-clip: text) is a contrast note: its stops need a person.
 // Too-narrow columns are only checked at 768px and wider; phones are narrow by nature.
 // Limits: background images and gradients are not composited; text on them
@@ -124,7 +127,9 @@
   }
 
   const interactive = 'a[href], button, input:not([type="hidden"]), select, textarea, summary, [role="button"], [role="link"]';
-  const min = AAA ? 44 : 24;
+  const coarse = matchMedia("(pointer: coarse)").matches;
+  const strict = AAA || coarse;
+  const min = strict ? 44 : 24;
   const targets = [];
   for (const el of document.body.querySelectorAll(interactive)) {
     if (skipped(el) || !visible(el)) continue;
@@ -137,9 +142,9 @@
     targets.push({ el, r, small: r.width < min || r.height < min, c: [r.left + r.width / 2, r.top + r.height / 2] });
   }
   // 2.5.8 spacing exception: a 24 px circle centred on an undersized target meets no other target
-  // and no other undersized target's circle. AAA (2.5.5) has no spacing exception.
+  // and no other undersized target's circle. AAA (2.5.5) and touch have no spacing exception.
   const gap = (c, r) => Math.hypot(Math.max(r.left - c[0], 0, c[0] - r.right), Math.max(r.top - c[1], 0, c[1] - r.bottom));
-  const spaced = (t) => !AAA && targets.every((o) => o === t || o.el.contains(t.el) || t.el.contains(o.el) ||
+  const spaced = (t) => !strict && targets.every((o) => o === t || o.el.contains(t.el) || t.el.contains(o.el) ||
     (gap(t.c, o.r) >= 12 && (!o.small || Math.hypot(t.c[0] - o.c[0], t.c[1] - o.c[1]) >= 24)));
   for (const t of targets) {
     if (t.small && !spaced(t)) add("targets", t.el, Math.round(t.r.width) + "x" + Math.round(t.r.height), `at least ${min}x${min} px`);
@@ -149,5 +154,5 @@
   if (root.scrollWidth > root.clientWidth) out.overflow.push({ element: "html", text: "", observed: root.scrollWidth, required: "at most " + root.clientWidth + " px" });
 
   const count = Object.values(out).reduce((n, list) => n + list.length, 0);
-  return { level: AAA ? "aaa" : "aa", viewport: innerWidth, scheme: matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light", count, findings: out, notes };
+  return { level: AAA ? "aaa" : "aa", pointer: coarse ? "coarse" : "fine", viewport: innerWidth, scheme: matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light", count, findings: out, notes };
 }

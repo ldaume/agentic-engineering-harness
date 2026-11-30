@@ -203,19 +203,47 @@ Do not ship a polished happy path with broken silence everywhere else.
   message system.
 - Blame the system, not the user, when recovery is possible.
 
+## Input, Density, and Units
+
+- Size targets by the input, not the viewport width, because a wide tablet is
+  touched and a narrow desktop window is clicked: `@media (pointer: coarse)`
+  (`any-pointer: coarse` for hybrids) decides target size; breakpoints decide
+  layout [SRC-FE-017].
+- Every pointer target, on every device: at least 24 by 24 CSS px, or spaced
+  so a 24 px circle centered on each meets no other target (WCAG 2.5.8 AA, the
+  hard floor; inline links in a sentence are exempt) [SRC-FE-016].
+- Fine pointer: size controls by density. Dense tools (tables, toolbars,
+  admin screens) about 2rem to 2.25rem, default product controls about
+  2.5rem. Lifting every desktop control to 44 px buys nothing a mouse needs
+  and costs the density a daily user scans by.
+- Coarse pointer: every control at least 2.75rem (44 px; 2.5.5 AAA, the touch
+  guidance of both mobile platforms). When the visual should stay small, grow
+  the hit area with padding or a pseudo-element, not the drawn control.
+- Units: ask whether the value should grow when the reader raises the
+  browser's default font size [SRC-FE-018]. Yes: `rem` for font sizes,
+  control heights and min-heights (target sizes included), vertical space
+  between text blocks, widths that hold text, and media and container query
+  breakpoints, so a reader at a large default size gets the narrower layout
+  instead of a cramped wide one. `em` for space that belongs to the element's
+  own text (a button's or chip's padding, an icon beside its label). No: `px`
+  for borders, outlines, focus-ring offsets, shadows, and horizontal page
+  gutters, because growing those only eats line length. Never set the root
+  `font-size` in px; it overrides the reader's setting.
+- Verify both inputs in the browser suite: a fine-pointer project asserts the
+  24 px floor, a touch project (Playwright `hasTouch: true` matches
+  `pointer: coarse`) asserts 44 px on every control. One 44 px rule for every
+  width fails dense desktop screens for no reader's benefit.
+
 ## Mobile Rules
 
-- Touch targets: at least 24x24 CSS px or spaced so a 24px circle around
-  each does not hit another target (2.5.8 AA, the hard floor); aim for 44px on
-  primary and mobile controls (2.5.5 AAA, the design target).
 - Primary actions should be reachable in normal thumb zones.
 - No hover-only affordances for critical actions.
 - Avoid horizontal overflow at 320-375px.
 - Check phone UI at the target device width and again at an OS text scale of
   about 1.3. Scale with page zoom; a root `font-size` change
   misses px-sized layouts. Assert that visible control
-  boxes do not overlap (clip to scroll containers), targets stay at 24px or
-  more (fail below; warn below 44px on primary controls), and the page does
+  boxes do not overlap (clip to scroll containers), every control meets the
+  coarse-pointer size from Input, Density, and Units, and the page does
   not scroll horizontally.
 - Reserve space for async content to prevent layout jumps.
 - Keep forms short; use progressive disclosure for advanced inputs.

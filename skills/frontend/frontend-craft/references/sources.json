@@ -248,6 +248,57 @@
       "limits": "Reference page.",
       "evidence_level": "verified",
       "revisit": "2027-11"
+    },
+    {
+      "id": "SRC-FE-016",
+      "title": "Understanding Success Criterion 2.5.8: Target Size (Minimum) (W3C WAI)",
+      "url": "https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html",
+      "publisher": "W3C WAI",
+      "published": "unknown",
+      "accessed": "2026-11-30",
+      "type": "standard",
+      "domains": ["accessibility", "css"],
+      "findings": [
+        "Level AA: the target for pointer inputs is at least 24 by 24 CSS pixels, except when an undersized target's 24 px circle, centered on its bounding box, intersects no other target or circle; inline targets in a sentence, user-agent controls, and equivalent controls are also exempt.",
+        "The criterion covers pointer input in general, mouse included, and names hand tremors, spasticity, and specialized input devices as the disabilities it addresses."
+      ],
+      "limits": "Normative minimum only; 2.5.5 Target Size (Enhanced) sets 44 by 44 CSS px at Level AAA.",
+      "evidence_level": "verified",
+      "revisit": "2027-11"
+    },
+    {
+      "id": "SRC-FE-017",
+      "title": "pointer CSS media feature (MDN)",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/@media/pointer",
+      "publisher": "MDN",
+      "published": "unknown",
+      "accessed": "2026-11-30",
+      "type": "standard",
+      "domains": ["css", "responsive"],
+      "findings": [
+        "`pointer` reports the accuracy of the primary pointing device: `coarse` for limited accuracy such as a finger, `fine` for an accurate device such as a mouse, `none` without one; `any-pointer` tests every available device.",
+        "Baseline widely available since December 2018; MDN's own example sizes a control larger under `pointer: coarse` than under `pointer: fine`."
+      ],
+      "limits": "Reports capability, not the device in hand at the moment; a hybrid laptop may report fine while being touched, which `any-pointer` covers.",
+      "evidence_level": "verified",
+      "revisit": "2027-11"
+    },
+    {
+      "id": "SRC-FE-018",
+      "title": "The Surprising Truth About Pixels and Accessibility (Josh W. Comeau)",
+      "url": "https://www.joshwcomeau.com/css/surprising-truth-about-pixels-and-accessibility/",
+      "publisher": "Josh W. Comeau",
+      "published": "2022-05-17",
+      "accessed": "2026-11-30",
+      "type": "practitioner",
+      "domains": ["css", "accessibility"],
+      "findings": [
+        "The deciding question is whether a value should scale up as the user increases the browser's default font size: yes means rem, no means px; the most accessible product uses both.",
+        "Rem font sizes and rem media queries, so a reader at a large default size gets the layout for less available space; px for borders and horizontal padding, which would otherwise cut line length at large text; em suits vertical margins tied to the element's own text."
+      ],
+      "limits": "Practitioner guidance (last updated 2025-05-15), not a standard; trade-offs for fixed widths are left to context.",
+      "evidence_level": "verified",
+      "revisit": "2027-11"
     }
   ]
 }

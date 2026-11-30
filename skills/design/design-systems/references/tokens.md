@@ -9,7 +9,10 @@
 - The Resolver Module 2025.10 is a Final Community Group report of the same
   date (2025-10-28), also not a W3C Standard. Use resolver documents (sets
   and modifiers) for themes and modes: light, dark, high contrast, density,
-  reduced motion (verified) [SRC-PROD-031]. Tool support must be tested; the
+  reduced motion (verified) [SRC-PROD-031]. Control heights and target sizes
+  are a density mode keyed to the pointer (`pointer: coarse`) rather than to
+  a breakpoint, in rem; the sizes come from `frontend-craft`, "Input,
+  Density, and Units". Tool support must be tested; the
   Style Dictionary release notes read do not mention it (supported)
   [SRC-PROD-004].
 - Style Dictionary is on v5 (5.8.0, 2026-11-03); full 2025.10 support is
