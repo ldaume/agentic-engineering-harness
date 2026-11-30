@@ -14,7 +14,7 @@
 //       line height 1.5 and line length above 80 characters (1.4.8) are
 //       failures. A line of 76 to 80 characters passes 1.4.8 and comes back
 //       as a note, "above the 45-75 reading target".
-// A target is measured at the largest box among an input and its labels
+// A target is measured at the box with the longest shorter side among an input and its labels
 // (input.labels): a visually hidden radio inside a 44px label is the label's size.
 // At AA an undersized target passes when its 24px circle meets no other target (2.5.8 spacing).
 // Under a coarse pointer (a touch screen) every target needs 44px at either level, with no spacing
@@ -142,7 +142,8 @@
     if (inline) continue; // 2.5.8 and 2.5.5 exempt targets inside a sentence
     // The label is the real target of a hidden or small input.
     const boxes = [el, ...(el.labels || [])].map((n) => n.getBoundingClientRect());
-    const r = boxes.reduce((a, b) => (b.width * b.height > a.width * a.height ? b : a));
+    // The control is pressable through its largest box, by the shorter side: a wide label one line high does not make a tick box inside a 44 px label small.
+    const r = boxes.reduce((a, b) => (Math.min(b.width, b.height) > Math.min(a.width, a.height) ? b : a));
     if (r.width <= 1 || r.height <= 1) continue; // visually hidden (sr-only) for a control that drives it: a finger cannot reach it
     targets.push({ el, r, small: r.width < min || r.height < min, c: [r.left + r.width / 2, r.top + r.height / 2] });
   }

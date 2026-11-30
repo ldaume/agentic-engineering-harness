@@ -57,7 +57,7 @@ other target (the 2.5.8 spacing exception), no overflow. Text size 16 px, line h
 Level `aaa` makes text size and line height failures, raises contrast to 7:1
 (4.5:1 large) and targets to 44 px, and fails a line above 80 characters, the
 limit of 1.4.8; a line of 76 to 80 characters is a note, "above the 45-75
-reading target". A target is the largest box among an input and its labels, so
+reading target". A target is the box with the longest shorter side among an input and its labels, so
 a visually hidden radio inside a 44 px label (a segmented control) is the
 label's size. Under a coarse pointer (a touch screen, Playwright `hasTouch`)
 every target needs 44 px at either level, with no spacing exception, and the
@@ -189,7 +189,7 @@ because the exemption that keeps real fixed bars quiet also hides that defect. A
 reveals content on scroll and keeps it hidden at rest is reported by `render.hidden-at-rest`;
 a page that needs a click or a hover to show text is not a defect and is not reported when it
 uses `hidden`, `aria-hidden`, `details` or a tooltip role.
-Fixtures, all synthetic, each rule with a failing and a passing page: `tests/fixtures/tell-glow-bad.html`, `tests/fixtures/tell-glow-ok.html`, `tests/fixtures/tell-gray-on-color-bad.html`, `tests/fixtures/tell-gray-on-color-ok.html`, `tests/fixtures/tell-icon-tile-bad.html`, `tests/fixtures/tell-icon-tile-ok.html`, `tests/fixtures/tell-nested-cards-bad.html`, `tests/fixtures/tell-nested-cards-ok.html`, `tests/fixtures/render-hidden-bad.html`, `tests/fixtures/render-hidden-ok.html`, `tests/fixtures/render-broken-image-bad.html`, `tests/fixtures/render-broken-image-ok.html`, `tests/fixtures/render-occluded-bad.html`, `tests/fixtures/render-occluded-ok.html`, `tests/fixtures/render-occluded-hidden-ok.html`.
+Fixtures, all synthetic, each rule with a failing and a passing page: `tests/fixtures/tell-glow-bad.html`, `tests/fixtures/tell-glow-ok.html`, `tests/fixtures/tell-gray-on-color-bad.html`, `tests/fixtures/tell-gray-on-color-ok.html`, `tests/fixtures/tell-icon-tile-bad.html`, `tests/fixtures/tell-icon-tile-ok.html`, `tests/fixtures/tell-nested-cards-bad.html`, `tests/fixtures/tell-nested-cards-ok.html`, `tests/fixtures/render-hidden-bad.html`, `tests/fixtures/render-hidden-ok.html`, `tests/fixtures/render-broken-image-bad.html`, `tests/fixtures/render-broken-image-ok.html`, `tests/fixtures/render-occluded-bad.html`, `tests/fixtures/render-occluded-ok.html`, `tests/fixtures/render-occluded-hidden-ok.html`, `tests/fixtures/type-widow-identifier-ok.html`.
 
 ## Vocabulary rules
 

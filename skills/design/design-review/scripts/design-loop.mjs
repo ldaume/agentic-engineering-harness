@@ -393,6 +393,7 @@ export function widowAudit() {
     let end = words.length - 1;
     if (skippable(words[end].word)) end--;
     const last = words[end];
+    if (last.word.length >= 15) continue; // a name that long (an identifier) fills its own line: nothing to rebalance
     const sameLine = words.filter((w) => Math.abs(w.top - last.top) < 3);
     if (sameLine.length === 1) out.push({ rule: "type.widow", element: name(el), text: el.innerText.trim().replace(/\s+/g, " ").slice(0, 40), observed: `last line is the single word "${last.word}"`, required: "two or more words on the last line" });
   }
