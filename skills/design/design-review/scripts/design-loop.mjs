@@ -485,8 +485,9 @@ export function measuredAudit(phase) {
     const s = cs(el), bi = s.backgroundImage;
     if (bi && bi !== "none") {
       if (/url\(/.test(bi) && !/gradient/.test(bi)) return { unknown: true };
-      const cols = (bi.match(COLOR) || []).map(parse).filter((c) => c && c.a > 0.05);
-      if (cols.length) { const n = cols.length, m = (k) => cols.reduce((a, c) => a + c[k], 0) / n; return { r: m("r"), g: m("g"), b: m("b"), a: 1 }; }
+      const stops = (bi.match(COLOR) || []).map(parse).filter(Boolean), cols = stops.filter((c) => c.a > 0.05);
+      // The mean of the visible stops, as opaque as the gradient is on average: a 10% wash that fades to nothing is a pale tint, not a saturated fill.
+      if (cols.length) { const n = cols.length, m = (k) => cols.reduce((a, c) => a + c[k], 0) / n; return { r: m("r"), g: m("g"), b: m("b"), a: cols.reduce((a, c) => a + c.a, 0) / stops.length }; }
     }
     const c = parse(s.backgroundColor);
     return c && c.a > 0.02 ? c : null;
@@ -598,6 +599,7 @@ export function measuredAudit(phase) {
     const [sx, sy] = [scrollX, scrollY];
     for (const { el, text, node } of leaves) {
       if (text.length < 3 || cs(el).visibility === "hidden" || +cs(el).opacity < 0.5 || !el.checkVisibility()) continue;
+      const box = el.getBoundingClientRect(); if (box.width <= 1 || box.height <= 1) continue; // visually hidden (sr-only): nobody sees that text to lose it
       const range = document.createRange(); range.selectNodeContents(node);
       const first = [...range.getClientRects()].find((x) => x.width > 4 && x.height > 4); if (!first) continue;
       scrollTo(sx, Math.max(0, first.top + sy - innerHeight / 2));
@@ -635,7 +637,7 @@ export function vocabAudit() {
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
   const parse = (s) => { try { ctx.clearRect(0, 0, 1, 1); ctx.fillStyle = "#000"; ctx.fillStyle = s; ctx.fillRect(0, 0, 1, 1); const d = ctx.getImageData(0, 0, 1, 1).data; return { r: d[0], g: d[1], b: d[2], a: d[3] / 255 }; } catch { return null; } };
   const COLOR = /(rgba?\([^)]*\)|oklab\([^)]*\)|oklch\([^)]*\)|color\([^)]*\)|hsla?\([^)]*\)|#[0-9a-fA-F]{3,8})/g;
-  const ownBg = (el) => { const s = getComputedStyle(el), bi = s.backgroundImage; if (bi && bi !== "none") { if (/url\(/.test(bi) && !/gradient/.test(bi)) return { unknown: true }; const cols = (bi.match(COLOR) || []).map(parse).filter((c) => c && c.a > 0.05); if (cols.length) { const n = cols.length, m = (k) => cols.reduce((a, c) => a + c[k], 0) / n; return { r: m("r"), g: m("g"), b: m("b"), a: 1 }; } } const c = parse(s.backgroundColor); return c && c.a > 0.02 ? c : null; };
+  const ownBg = (el) => { const s = getComputedStyle(el), bi = s.backgroundImage; if (bi && bi !== "none") { if (/url\(/.test(bi) && !/gradient/.test(bi)) return { unknown: true }; const stops = (bi.match(COLOR) || []).map(parse).filter(Boolean), cols = stops.filter((c) => c.a > 0.05); if (cols.length) { const n = cols.length, m = (k) => cols.reduce((a, c) => a + c[k], 0) / n; return { r: m("r"), g: m("g"), b: m("b"), a: cols.reduce((a, c) => a + c.a, 0) / stops.length }; } } const c = parse(s.backgroundColor); return c && c.a > 0.02 ? c : null; };
   const effBg = (el) => { const layers = []; for (let e = el; e && e.nodeType === 1; e = e.parentElement) { const b = ownBg(e); if (b?.unknown) return null; if (b) { layers.push(b); if (b.a >= 0.99) break; } } let acc = { r: 255, g: 255, b: 255 }; for (const b of layers.reverse()) acc = { r: acc.r * (1 - b.a) + b.r * b.a, g: acc.g * (1 - b.a) + b.g * b.a, b: acc.b * (1 - b.a) + b.b * b.a }; return acc; };
   const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b); };
   const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
@@ -1028,12 +1030,23 @@ async function shootDiagrams(page, outDir, notes) {
   return diagrams;
 }
 
+// A scheme switch that eases (a CSS transition on color, as most component libraries ship) leaves text and ground
+// half-way for a moment; measured then, a page that is fine in both schemes fails contrast against a blend.
+// Wait two frames for the page to react to the media change, then for its transitions to end (at most 2 s).
+async function settle(page) {
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => {
+    const ends = document.getAnimations().filter((a) => a instanceof CSSTransition).map((a) => a.finished.catch(() => {}));
+    Promise.race([Promise.all(ends), new Promise((r) => setTimeout(r, 2000))]).then(done);
+  }))));
+}
+
 async function shoot(page, outDir, level) {
   const shots = [];
   const audit = [];
   for (const s of SHOTS) {
     await page.setViewportSize({ width: s.width, height: 800 });
     await page.emulateMedia({ colorScheme: s.scheme, reducedMotion: "reduce" });
+    await settle(page);
     for (const f of await page.evaluate(measuredAudit, "rest")) audit.push({ key: "render", ...f, viewport: s.width, scheme: s.scheme }); // before any scrolling
     const height = await page.evaluate(() => document.documentElement.scrollHeight);
     const path = join(outDir, s.name + ".png");
