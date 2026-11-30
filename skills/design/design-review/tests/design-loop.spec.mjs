@@ -579,6 +579,10 @@ test("given a page with small text, the review reports type.small-text from the 
   expect(f.evidence.where).toEqual(["1280 light", "1280 dark", "390 light", "390 dark"]);
 });
 
+test("given a heading whose last line is one long identifier that cannot break (15 characters or more), the widow check passes it: that word fills the line by itself", async ({ page }) => {
+  expect(await widows(page, "type-widow-identifier-ok.html")).toEqual([]);
+});
+
 test("given a lone last word in a table cell, th, caption, dt, dd, label, button, link or figcaption, or in a block narrower than 30ch, the widow check ignores it", async ({ page }) => {
   for (const name of ["type-widow-cells-ok.html", "type-widow-labels-ok.html", "type-widow-narrow-ok.html"]) expect(await widows(page, name), name).toEqual([]);
 });

@@ -165,6 +165,11 @@ test("given undersized targets packed together, both are reported", async ({ pag
   expect(r.findings.targets).toHaveLength(2);
 });
 
+test("given a tick box with two labels, a wide short one and a 44 px one around it, when it is audited, then it passes: a finger can press the larger", async ({ page }) => {
+  const r = await run(page, shell(`<div><label for="t" style="display:block;width:300px;height:24px">Use the method</label><label style="display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px"><input id="t" type="checkbox" style="width:16px;height:16px;margin:0"></label></div>`), { level: "aaa" });
+  expect(r.findings.targets, JSON.stringify(r.findings.targets)).toHaveLength(0);
+});
+
 test.describe("given a touch screen, which reports a coarse pointer", () => {
   test.use({ hasTouch: true });
 
