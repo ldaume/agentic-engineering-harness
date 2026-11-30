@@ -819,6 +819,9 @@ for (const [rule, base, advisory] of DOM_RULES) {
     expect((await measured(page, `${base}-ok.html`, "slop")).map((h) => h.rule)).not.toContain(rule);
   });
 }
+test("given a legend visually hidden for screen readers only (1 px, clipped) with a box over its place, the audit does not report render.text-occluded: nobody sees that text to lose it", async ({ page }) => {
+  expect((await measured(page, "render-occluded-hidden-ok.html", "late")).map((h) => h.rule)).not.toContain("render.text-occluded");
+});
 const RENDER_RULES = [["render.hidden-at-rest", "render-hidden", "rest"], ["render.broken-image", "render-broken-image", "rest"], ["render.text-occluded", "render-occluded", "late"]];
 for (const [rule, base, phase] of RENDER_RULES) {
   test(`given the ${base}-bad page, the audit reports ${rule} with element, text, observed and required`, async ({ page }) => {
@@ -1019,4 +1022,16 @@ test("given a 36 px button, when the review runs, then only the touch pass at ph
   expect(targets).toHaveLength(1);
   expect(targets[0].evidence.where).toEqual(["390 light touch"]);
   expect(targets[0].evidence.required).toBe("at least 44x44 px");
+});
+
+// Given a page whose text colour eases to the new scheme (a theme switch with a CSS transition, as most component libraries ship),
+// when the review changes the scheme, then it measures the settled colours, not the blend the switch is still passing through.
+test("given text that eases to the new scheme, when the review runs, then no contrast finding reports the blend", async ({ page }) => {
+  const eased = `<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>x</title><style>
+:root{color-scheme:light dark}body{font:16px/1.5 system-ui,sans-serif;margin:24px;max-width:720px;background:#fff;color:#111}
+p{color:#111;transition:color 1500ms linear}
+@media (prefers-color-scheme:dark){body{background:#111;color:#eee}p{color:#eee}}</style><p>Body text that eases from one scheme to the other.</p>`;
+  await page.setContent(eased);
+  const r = await review(page, { env: {}, fetch: stubFetch(), outDir: out() });
+  expect(r.findings.filter((f) => f.rule === "wcag.contrast" && f.status === "fail")).toEqual([]);
 });

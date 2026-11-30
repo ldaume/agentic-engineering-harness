@@ -20,6 +20,8 @@
 // Under a coarse pointer (a touch screen) every target needs 44px at either level, with no spacing
 // exception, because a fingertip covers the gap a mouse would aim through (frontend-craft,
 // Input, Density, and Units). The result names the pointer it was measured under.
+// A disabled control (`:disabled`, `aria-disabled="true"`) is an inactive component and exempt from contrast (1.4.3).
+// A box 1 px or less wide or tall (a visually hidden, `sr-only` input) is no target a finger can reach.
 // Gradient text (background-clip: text) is a contrast note: its stops need a person.
 // Too-narrow columns are only checked at 768px and wider; phones are narrow by nature.
 // Limits: background images and gradients are not composited; text on them
@@ -88,13 +90,15 @@
     if (skipped(el) || !visible(el) || !hasOwnText(el)) continue;
     const cs = getComputedStyle(el);
     const size = parseFloat(cs.fontSize);
+    // An inactive component (a disabled control) is exempt from contrast (1.4.3).
+    const inactive = el.closest('button:disabled, input:disabled, select:disabled, textarea:disabled, [aria-disabled="true"]') !== null;
     const bg = background(el);
     const fg = over(rgba(cs.color), bg);
     const large = size >= 24 || (size >= 18.66 && parseInt(cs.fontWeight, 10) >= 700);
     const need = AAA ? (large ? 4.5 : 7) : large ? 3 : 4.5;
     const got = Math.round(ratio(fg, bg) * 100) / 100;
     if (rgba(cs.color)[3] === 0 && gradientText(el)) notes.contrast.push({ element: name(el), text: snippet(el), observed: "gradient text", required: "each gradient stop at " + need + ":1, checked by hand" });
-    else if (got < need) add("contrast", el, got, need);
+    else if (got < need && !inactive) add("contrast", el, got, need);
 
     if (el.matches("p, li, dd, td")) {
       if (size < 16) add("fontSize", el, size, 16);
@@ -139,6 +143,7 @@
     // The label is the real target of a hidden or small input.
     const boxes = [el, ...(el.labels || [])].map((n) => n.getBoundingClientRect());
     const r = boxes.reduce((a, b) => (b.width * b.height > a.width * a.height ? b : a));
+    if (r.width <= 1 || r.height <= 1) continue; // visually hidden (sr-only) for a control that drives it: a finger cannot reach it
     targets.push({ el, r, small: r.width < min || r.height < min, c: [r.left + r.width / 2, r.top + r.height / 2] });
   }
   // 2.5.8 spacing exception: a 24 px circle centred on an undersized target meets no other target

@@ -176,6 +176,12 @@ test.describe("given a touch screen, which reports a coarse pointer", () => {
     expect(r.findings.targets[0]).toMatchObject({ observed: "120x36", required: "at least 44x44 px" });
   });
 
+  test("when a file input is visually hidden (1 px, clipped) for the button that opens it, then it is no target for a finger", async ({ page }) => {
+    const hidden = "position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);border:0";
+    const r = await run(page, shell(`<button style="min-height:44px;min-width:44px">Add a file</button><input type="file" aria-label="Files" tabindex="-1" style="${hidden};min-height:44px">`), { level: "aa" });
+    expect(r.findings.targets, JSON.stringify(r.findings.targets)).toHaveLength(0);
+  });
+
   test("when an undersized button stands alone, then the 2.5.8 spacing exception does not lift the touch target", async ({ page }) => {
     const r = await run(page, shell(small(20, 200)), { level: "aa" });
     expect(r.findings.targets).toHaveLength(1);
@@ -186,4 +192,14 @@ test("given a mouse, which reports a fine pointer, when a 36 px button is audite
   const r = await run(page, shell(`<button style="height:36px;width:120px">Save</button>`), { level: "aa" });
   expect(r.pointer).toBe("fine");
   expect(r.findings.targets).toHaveLength(0);
+});
+
+test("given a disabled button with pale text, when it is audited, then no contrast finding is reported: inactive components are exempt (1.4.3)", async ({ page }) => {
+  const r = await run(page, shell(`<button disabled style="min-height:44px;min-width:44px;color:#ccc;background:#fff;border:1px solid #ddd">Hand over</button><button aria-disabled="true" style="min-height:44px;min-width:44px;color:#ccc;background:#fff">Wait</button>`), { level: "aa" });
+  expect(r.findings.contrast, JSON.stringify(r.findings.contrast)).toHaveLength(0);
+});
+
+test("given the same pale text on an enabled button, when it is audited, then it still fails contrast", async ({ page }) => {
+  const r = await run(page, shell(`<button style="min-height:44px;min-width:44px;color:#ccc;background:#fff">Hand over</button>`), { level: "aa" });
+  expect(r.findings.contrast).toHaveLength(1);
 });
