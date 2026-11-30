@@ -59,7 +59,12 @@ Level `aaa` makes text size and line height failures, raises contrast to 7:1
 limit of 1.4.8; a line of 76 to 80 characters is a note, "above the 45-75
 reading target". A target is the largest box among an input and its labels, so
 a visually hidden radio inside a 44 px label (a segmented control) is the
-label's size. Line height 1.5 is 1.4.8, a different criterion from 1.4.12,
+label's size. Under a coarse pointer (a touch screen, Playwright `hasTouch`)
+every target needs 44 px at either level, with no spacing exception, and the
+result names the `pointer` it was measured under; the design loop adds that
+touch pass at phone width (`390 light touch` in a finding's `where`). The
+sizes per input are owned by `frontend-craft`, "Input, Density, and Units".
+Line height 1.5 is 1.4.8, a different criterion from 1.4.12,
 which is about surviving user overrides. Diagram sources (`.mermaid`), script
 and style are skipped; background images are not composited, so gradient
 text (`background-clip: text`) comes back as a contrast note for a person. Worked tests:

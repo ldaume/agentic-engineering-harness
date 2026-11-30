@@ -6,6 +6,10 @@ current versions live in [`skills-lock.json`](./skills-lock.json). See
 
 ## Recent releases
 
+- `frontend-craft` 1.12.0: a new section, Input, Density, and Units, sizes targets by the pointer instead of the viewport width: 24 px floor everywhere (WCAG 2.5.8), controls sized by density for a mouse, 44 px (2.75rem) for every control under `pointer: coarse`; and decides `rem`, `em`, or `px` by whether a value should grow with the reader's default font size (breakpoints in rem, borders and gutters in px). The browser suite checks both inputs, with Playwright `hasTouch` for the coarse one. Three primary sources registered, two vocabulary rows added.
+- `design-review` 1.15.0: the reading audit measures every target at 44 px under a coarse pointer, with no spacing exception, and names the `pointer` in its result; the design loop adds a touch pass at phone width (`390 light touch`). A 36 px desktop button no longer fails, a 36 px touch button does. Tests added first.
+- `design-core` 1.7.1, `design-web` 1.4.3, `design-systems` 1.3.1: target sizes and units now point to `frontend-craft` instead of restating a number.
+
 - Plugins: the marketplace is now `ldaume` and each family plugin `ldaume-<family>` (was `agentic-engineering-harness` and `aeh-<family>`), so an installed Skill shows its author, as in `ldaume-writing:writing-core`. The repository and the `marketplace add` line are unchanged. A test now fails when a plugin leaves the naming scheme.
 
 - Plugins: every Skill family installs as a plugin in Claude Code and Codex (`aeh-<family>` from the `agentic-engineering-harness` marketplace), and pi installs the catalog as one package. `scripts/build-plugins.py` generates every manifest from the catalog, deriving each plugin's version from its Skills' versions; tests fail when a manifest drifts, when a Skill belongs to no plugin or two, when a marketplace source leaves this repository, and when a README lacks a family's install line. Installed and checked in a fresh Claude Code, Codex and pi home.

@@ -23,6 +23,7 @@
 //            (`motion.reduced`); `shiftAudit` on the loaded page (`perf.layout-shift`); `focusAudit` tabbing through it
 //            (`wcag.focus-visible`, `wcag.focus-not-obscured`). Only `wcag.reflow` and `wcag.non-text-contrast` fail the run;
 //            the other eight are advisory until a real page confirms them.
+//            Touch pass: at phone width in a `hasTouch` context (`pointer: coarse`), `wcag.targets` again at 44 px.
 //   jev    - typed questions on the screenshots (TypeSafe Jev, images are an opt-in beta):
 //            a noul is a yes/no probability, a score a level; about $0.0001 per page. `tell.sparse` ("is
 //            the page noticeably sparse") is a second Jev call of its own, so its context does not shift
@@ -1057,10 +1058,36 @@ async function shoot(page, outDir, level) {
   for (const f of await page.evaluate(reflowAudit)) audit.push({ key: "reflow", ...f, viewport: 320, scheme: "light" });
   await page.setViewportSize({ width: 1280, height: 800 });
   for (const f of await page.evaluate(motionAudit)) audit.push({ key: "motion", ...f, viewport: 1280, scheme: "light" }); // reduced motion is emulated above
+  // A phone is touched: its targets are measured again under a coarse pointer, where every control needs 44 px.
+  const phone = SHOTS.find((s) => s.name === "phone-light");
+  const touch = await touchPage(page);
+  if (touch) {
+    try {
+      await touch.setViewportSize({ width: phone.width, height: 800 });
+      await touch.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+      const r = await touch.evaluate(`(${AUDIT})(${JSON.stringify({ level })})`);
+      for (const f of r.findings.targets) audit.push({ key: "targets", ...f, viewport: phone.width, scheme: "light touch" });
+    } finally {
+      await touch.context().close();
+    }
+  }
   const last = SHOTS[SHOTS.length - 1];
   await page.setViewportSize({ width: last.width, height: 800 });
   await page.emulateMedia({ colorScheme: last.scheme, reducedMotion: "reduce" });
   return { shots, audit };
+}
+
+// The same page in a touch context (Playwright `hasTouch` matches `pointer: coarse`), signed in as the page is.
+// A persistent context has no browser to open a second context in; the touch pass is then left out.
+async function touchPage(page) {
+  const browser = page.context().browser();
+  if (!browser) return null;
+  const context = await browser.newContext({ hasTouch: true, storageState: await page.context().storageState() });
+  const touch = await context.newPage();
+  const url = page.url();
+  if (url.startsWith("http")) assertLoaded(await touch.goto(url, { waitUntil: "networkidle" }), url);
+  else await touch.setContent(await page.content(), { waitUntil: "networkidle" });
+  return touch;
 }
 
 // Consecutive tested widths that fail become one band: "1024-1072 px".

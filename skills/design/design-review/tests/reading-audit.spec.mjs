@@ -164,3 +164,26 @@ test("given undersized targets packed together, both are reported", async ({ pag
   // Then both fail the 24 px target
   expect(r.findings.targets).toHaveLength(2);
 });
+
+test.describe("given a touch screen, which reports a coarse pointer", () => {
+  test.use({ hasTouch: true });
+
+  test("when a 36 px button is audited at AA, then it fails the 44 px touch target and the result names the pointer", async ({ page }) => {
+    const html = shell(`<button style="height:36px;width:120px">Save</button>`);
+    const r = await run(page, html, { level: "aa" });
+    expect(r.pointer).toBe("coarse");
+    expect(r.findings.targets).toHaveLength(1);
+    expect(r.findings.targets[0]).toMatchObject({ observed: "120x36", required: "at least 44x44 px" });
+  });
+
+  test("when an undersized button stands alone, then the 2.5.8 spacing exception does not lift the touch target", async ({ page }) => {
+    const r = await run(page, shell(small(20, 200)), { level: "aa" });
+    expect(r.findings.targets).toHaveLength(1);
+  });
+});
+
+test("given a mouse, which reports a fine pointer, when a 36 px button is audited at AA, then it passes the 24 px floor", async ({ page }) => {
+  const r = await run(page, shell(`<button style="height:36px;width:120px">Save</button>`), { level: "aa" });
+  expect(r.pointer).toBe("fine");
+  expect(r.findings.targets).toHaveLength(0);
+});

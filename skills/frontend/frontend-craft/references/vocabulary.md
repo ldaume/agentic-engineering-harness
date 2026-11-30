@@ -28,6 +28,8 @@ report pattern a script can match; none ships here yet, so no rule ids), `jev`
 | Progressive enhancement | A working baseline of content and function, with richer behavior added where supported. | [SRC-FE-011] | A form or link that does nothing until JavaScript has loaded. | judge |
 | Logical properties | Block and inline, start and end instead of top, bottom, left, and right. | [SRC-FE-012] | `margin-left`, `padding-right`, or `left` for flow direction in a component. | exact |
 | Border-box | Declared sizes include padding and border, set globally. | [SRC-FE-002] | No global `box-sizing: border-box`, or widths computed to subtract padding. | exact |
+| Pointer query | `pointer` / `any-pointer` media features that size targets by input accuracy, not by viewport width. | [SRC-FE-017] | Touch target sizes set inside a `max-width` breakpoint, or one size for every input. | exact |
+| Font-relative unit | `rem` (root) or `em` (own text) for values that should grow with the reader's default font size; `px` for those that should not. | [SRC-FE-018] | Root `font-size` in px, px font sizes or breakpoints, or rem borders and page gutters. | exact |
 | Stack | Spacing between siblings set by their parent, not by each component. | [SRC-FE-003] [SRC-FE-007] | Components that carry their own outer margin. | judge |
 | Composition layer | Layout and flow rules kept apart from a component's visual treatment. | [SRC-FE-006] [SRC-FE-007] | One class that sets grid placement and colors, fonts, or shadows together. | judge |
 | Exception | A deviation from a component's default, expressed as a data or ARIA attribute hook. | [SRC-FE-008] | State shown by JavaScript-toggled modifier classes where a `data-state` or ARIA attribute already exists. | judge |

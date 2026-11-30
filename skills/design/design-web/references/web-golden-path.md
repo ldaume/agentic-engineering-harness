@@ -72,7 +72,9 @@ Rules that follow from the table:
 - Sticky headers and cookie banners must not cover the focused element
   (verified, WCAG 2.4.11) [SRC-A11Y-001].
 - Pointer targets at least 24 by 24 CSS px (verified, WCAG 2.5.8)
-  [SRC-A11Y-001]; `frontend-craft` holds the 44 px mobile default.
+  [SRC-A11Y-001]; 44 px under a coarse pointer, density-sized for a mouse,
+  and which values take rem, em, or px: `frontend-craft`, "Input, Density,
+  and Units".
 - Carousels and marquees: pause control, and never the only route to
   content (verified) [SRC-WEB-003].
 
