@@ -20,8 +20,9 @@ the abuse-case test, and where each control sits.
 Every default below cites a current primary source by id; evidence, versions,
 and access dates are in [`references/sources.json`](references/sources.json).
 Load [`references/golden-path.md`](references/golden-path.md) for the detail
-of a boundary: authentication and sessions, CI, dependencies, agent tools and
-MCP, network and Kubernetes.
+of a boundary: input binding and served files, outbound requests,
+authentication, lockout, and sessions, CI, dependencies, agent tools and MCP,
+network and Kubernetes.
 
 ## 1. Frame: does this change cross a boundary?
 
@@ -87,12 +88,26 @@ parsing code goes into a memory-safe language where the project allows it
   are parameterized and output is encoded for its context; validation is an
   extra layer, never the fix for injection (verified) [SRC-SEC-003]
   [SRC-SEC-035].
+- **Identity last**: the parse drops or rejects undeclared keys, because
+  some validators keep them by default (verified) [SRC-SEC-035]
+  [SRC-SEC-042], and owner, tenant, and role fields are set after any
+  spread, because in `{ ownerId: session.userId, ...body }` a body field
+  wins. The abuse-case test sends the identity field in the body.
+- **Served files**: user or third-party bytes served from your own origin
+  refuse SVG or go out as an attachment, under
+  `Content-Security-Policy: default-src 'none'; sandbox`; an `image/*`
+  allowlist admits SVG, which runs script when opened as a page (supported)
+  [SRC-SEC-043] [SRC-SEC-044].
 - **Limits**: every new endpoint or tool call has a rate limit, a size or
   page cap, and a timeout; model calls also a token or cost budget
-  (verified) [SRC-SEC-036].
+  (verified) [SRC-SEC-036]. An outbound limiter refunds a token only for a
+  success, never for a fast error (judgment call).
 - **Outbound requests** built from input go to an allowlist of targets; when
   arbitrary targets are a feature, resolve the address and block internal
   ranges, including the cloud metadata endpoint (verified) [SRC-SEC-004].
+  A request carrying a secret header sets `redirect: "error"`, because fetch
+  keeps custom headers on a redirect to another origin (verified)
+  [SRC-SEC-045].
 - **Money**: amounts and prices come from the server, payment mutations are
   idempotent with a key, and webhooks verify their signature before acting.
 - **Personal data**: collect the minimum, state retention, and keep it out of
@@ -123,7 +138,16 @@ parsing code goes into a memory-safe language where the project allows it
   waits out a cooldown, because most malicious releases are caught within
   hours to days; security fixes bypass it through an explicit exclusion
   (supported) [SRC-SEC-009] [SRC-SEC-010]. Read install scripts and new
-  transitive packages: old is not the same as safe.
+  transitive packages: old is not the same as safe. Automation that waives
+  the cooldown for an advisory fix names the fixed package at its fixed
+  version (`name@1.2.3`), not every young version the new resolution pulls
+  in, and commits only the dependency files it is meant to write, never
+  `commit -a` (judgment call; pnpm takes the versioned entry
+  [SRC-SEC-050]).
+- A CI step that gates a risky action on a command reads the output into a
+  variable on its own line (`out=$(cmd)`), where `-e` stops the step, then
+  tests it: a command that fails inside an `if` test does not stop the step
+  and runs the `else` branch (verified) [SRC-SEC-048] [SRC-SEC-049].
 - CI actions are locked (a workflow lockfile where available, else a full
   commit SHA), and `GITHUB_TOKEN` gets explicit least-privilege `permissions`.
   Untrusted event fields (titles, branch names, bodies) reach `run:` only
@@ -155,6 +179,15 @@ Use NIST SP 800-63B-4, not habits (verified) [SRC-SEC-013]:
   against a blocklist of common and breached values, rate-limit attempts, no
   security questions. Store them with Argon2id, bcrypt, or PBKDF2 and a
   unique salt (verified) [SRC-SEC-020].
+- Credential forms declare `method="post"`: the default is GET, which puts
+  the password into the URL when the form submits before JavaScript loads
+  (verified) [SRC-SEC-046].
+- Lockout: the counter belongs to the account, and locked, unknown, and
+  wrong-password accounts get the same answer in the same time (verified)
+  [SRC-SEC-047]. Count only verified wrong passwords, end a lock a fixed
+  time after the failure that set it, and key a shared secret's throttle
+  per caller, so nobody can keep others locked out (judgment call; golden
+  path).
 - Sessions: cookies `Secure`, `HttpOnly`, `SameSite`; CSRF protection on
   cookie-authenticated state changes; a new session id after login and any
   privilege change (verified) [SRC-SEC-033].
@@ -200,7 +233,9 @@ Read the diff against the threat note: where access is enforced, how input
 is parsed, what is logged, which new egress, dependency, rules file, or CI
 change appeared. Run a secret scanner on the diff (for example gitleaks or
 the host's push protection), and on a host with a security review command,
-run it as the last pass.
+run it as the last pass. Read every security check reported on the pull
+request, required or not, because an optional scanner can be the only one
+that sees an abuse path the required checks pass (judgment call).
 
 ## Never put into code or advice
 
