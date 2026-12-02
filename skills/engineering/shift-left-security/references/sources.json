@@ -232,16 +232,17 @@
       "url": "https://pages.nist.gov/800-63-4/sp800-63b.html",
       "publisher": "NIST",
       "published": "2025-07",
-      "accessed": "2026-10-26",
+      "accessed": "2026-12-02",
       "type": "standard",
       "domains": [
         "authn"
       ],
       "findings": [
         "Single-factor passwords at least 15 characters, 8 inside MFA; allow at least 64; blocklist; no composition rules; no periodic changes, change on evidence of compromise; no hints; email not an out-of-band authenticator; PSTN restricted; AAL2 must offer a phishing-resistant option; Appendix B on syncable authenticators.",
-        "SHOULD permit paste and password managers; SHALL NOT prompt for knowledge-based authentication or security questions."
+        "SHOULD permit paste and password managers; SHALL NOT prompt for knowledge-based authentication or security questions.",
+        "Rate limiting: limit consecutive failed attempts with one authenticator on a single subscriber account to no more than 100; additional techniques MAY reduce the chance that an attacker locks the legitimate claimant out through rate limiting."
       ],
-      "limits": "US federal guideline; private systems adopt it voluntarily.",
+      "limits": "US federal guideline; private systems adopt it voluntarily. The 2026-12-02 re-read covered the rate limiting section only.",
       "evidence_level": "verified",
       "revisit": "when NIST publishes an errata or revision"
     },
@@ -652,13 +653,14 @@
       "url": "https://cheatsheetseries.owasp.org/cheatsheets/Mass_Assignment_Cheat_Sheet.html",
       "publisher": "OWASP Cheat Sheet Series",
       "published": "unknown",
-      "accessed": "2026-10-26",
+      "accessed": "2026-12-02",
       "type": "guidance",
       "domains": [
         "input"
       ],
       "findings": [
-        "Bind only allow-listed fields to models; block-listing is the weaker alternative."
+        "Bind only allow-listed fields to models; block-listing is the weaker alternative.",
+        "Prefer dedicated input objects with only the fields the caller may edit; DTOs and field allowlists restrict writable properties and do not replace authorization for the requested object and operation."
       ],
       "limits": "Deserialization guidance is in the OWASP Deserialization Cheat Sheet, not read here.",
       "evidence_level": "verified",
@@ -780,6 +782,174 @@
       "limits": "2023 edition is the current one at access.",
       "evidence_level": "verified",
       "revisit": "next API Top 10 edition"
+    },
+    {
+      "id": "SRC-SEC-042",
+      "title": "ArkType documentation: Objects, undeclared keys",
+      "url": "https://arktype.io/docs/objects",
+      "publisher": "ArkType",
+      "published": "unknown",
+      "accessed": "2026-12-02",
+      "type": "vendor-docs",
+      "domains": [
+        "input"
+      ],
+      "findings": [
+        "By default ArkType allows and preserves undeclared keys, mirroring TypeScript's structural typing; an object can instead reject them (\"+\": \"reject\") or delete them (\"+\": \"delete\"), per object or as a global onUndeclaredKey default."
+      ],
+      "limits": "One validator; other validators differ in their default (some strip unknown keys). Check the one in use.",
+      "evidence_level": "verified",
+      "revisit": "next ArkType major"
+    },
+    {
+      "id": "SRC-SEC-043",
+      "title": "SVG Integration",
+      "url": "https://www.w3.org/TR/svg-integration/",
+      "publisher": "W3C SVG Working Group",
+      "published": "2014-04-17",
+      "accessed": "2026-12-02",
+      "type": "standard",
+      "domains": [
+        "input",
+        "web"
+      ],
+      "findings": [
+        "An SVG document can run script through script elements and event attributes such as onclick; the dynamic interactive processing mode, used for a document opened on its own, allows script execution, while the secure animated mode used for images does not."
+      ],
+      "limits": "First Public Working Draft from 2014, not a Recommendation; browser behavior was not tested here.",
+      "evidence_level": "supported",
+      "revisit": "when the draft advances or is retired"
+    },
+    {
+      "id": "SRC-SEC-044",
+      "title": "Content Security Policy Level 3: the sandbox directive",
+      "url": "https://www.w3.org/TR/CSP3/",
+      "publisher": "W3C Web Application Security Working Group",
+      "published": "unknown",
+      "accessed": "2026-12-02",
+      "type": "standard",
+      "domains": [
+        "web"
+      ],
+      "findings": [
+        "The sandbox directive applies an HTML sandbox policy to the resource, as though it were loaded in an iframe with a sandbox attribute."
+      ],
+      "limits": "Working Draft at access; only the sandbox directive section was read.",
+      "evidence_level": "verified",
+      "revisit": "when CSP3 reaches Recommendation"
+    },
+    {
+      "id": "SRC-SEC-045",
+      "title": "Fetch Standard: HTTP-redirect fetch",
+      "url": "https://fetch.spec.whatwg.org/",
+      "publisher": "WHATWG",
+      "published": "unknown",
+      "accessed": "2026-12-02",
+      "type": "standard",
+      "domains": [
+        "network",
+        "secrets"
+      ],
+      "findings": [
+        "On a redirect to another origin, the request's Authorization header is removed (the only CORS non-wildcard request-header name); every other request header stays on the redirected request.",
+        "Redirect mode is follow by default; error returns a network error when a request meets a redirect; manual returns an opaque-redirect filtered response (status 0 to page script)."
+      ],
+      "limits": "Living Standard (last updated 2026-11-30 at access); a server-side runtime follows it only as far as its fetch implementation does.",
+      "evidence_level": "verified",
+      "revisit": "yearly"
+    },
+    {
+      "id": "SRC-SEC-046",
+      "title": "HTML Standard: form submission, the method attribute",
+      "url": "https://html.spec.whatwg.org/multipage/form-control-infrastructure.html",
+      "publisher": "WHATWG",
+      "published": "unknown",
+      "accessed": "2026-12-02",
+      "type": "standard",
+      "domains": [
+        "authn",
+        "web"
+      ],
+      "findings": [
+        "The form method attribute's missing value default and invalid value default are the GET state; a GET submission over http or https mutates the action URL, putting the form data into the URL."
+      ],
+      "limits": "Living Standard; where the URL travels afterwards (history, logs, Referer) is not described in this section.",
+      "evidence_level": "verified",
+      "revisit": "yearly"
+    },
+    {
+      "id": "SRC-SEC-047",
+      "title": "OWASP Authentication Cheat Sheet",
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html",
+      "publisher": "OWASP Cheat Sheet Series",
+      "published": "unknown",
+      "accessed": "2026-12-02",
+      "type": "guidance",
+      "domains": [
+        "authn"
+      ],
+      "findings": [
+        "Account lockout: associate the failed-login counter with the account, choose threshold, observation window, and lockout duration, and take care that lockout cannot be used to deny service by locking out other users' accounts.",
+        "Return the same generic error for a wrong user and a wrong password, and avoid a quick exit for an unknown user: run the same processing so the response time does not tell the cases apart."
+      ],
+      "limits": "Living document without a version; it does not discuss a shared secret throttled by one global bucket.",
+      "evidence_level": "verified",
+      "revisit": "yearly"
+    },
+    {
+      "id": "SRC-SEC-048",
+      "title": "GNU Bash Reference Manual: The Set Builtin",
+      "url": "https://www.gnu.org/software/bash/manual/html_node/The-Set-Builtin.html",
+      "publisher": "GNU Project",
+      "published": "unknown",
+      "accessed": "2026-12-02",
+      "type": "vendor-docs",
+      "domains": [
+        "ci"
+      ],
+      "findings": [
+        "With -e the shell does not exit when the failing command is part of the test in an if statement, part of a && or || list except the last command, any pipeline command but the last (subject to pipefail), or inverted with !.",
+        "With pipefail, a pipeline returns the status of the last command to exit non-zero; it is off by default."
+      ],
+      "limits": "Fetched with a plain HTTP client; the manual version shown was not recorded.",
+      "evidence_level": "verified",
+      "revisit": "next Bash release"
+    },
+    {
+      "id": "SRC-SEC-049",
+      "title": "GitHub Actions workflow syntax: defaults.run.shell",
+      "url": "https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax",
+      "publisher": "GitHub",
+      "published": "unknown",
+      "accessed": "2026-12-02",
+      "type": "vendor-docs",
+      "domains": [
+        "ci"
+      ],
+      "findings": [
+        "On Linux and macOS an unspecified shell runs bash -e {0}; shell: bash runs bash --noprofile --norc -eo pipefail {0}."
+      ],
+      "limits": "Hosted platform documentation; other CI systems pick their own default shell flags.",
+      "evidence_level": "verified",
+      "revisit": "yearly"
+    },
+    {
+      "id": "SRC-SEC-050",
+      "title": "pnpm settings: minimumReleaseAgeExclude",
+      "url": "https://pnpm.io/settings/dependency-resolution",
+      "publisher": "pnpm",
+      "published": "unknown",
+      "accessed": "2026-12-02",
+      "type": "vendor-docs",
+      "domains": [
+        "supply-chain"
+      ],
+      "findings": [
+        "An entry by package name exempts every version of that package from minimumReleaseAge; patterns such as '@scope/*' exempt a whole scope; a versioned entry (name@1.2.3, or a || list) exempts only those versions."
+      ],
+      "limits": "One package manager; other managers and update bots scope exclusions differently.",
+      "evidence_level": "verified",
+      "revisit": "next pnpm major"
     }
   ]
 }

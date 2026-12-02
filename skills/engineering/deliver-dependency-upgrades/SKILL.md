@@ -122,6 +122,18 @@ and tests that pin versions. List each one and make the new version available
 there before the merge. The host provisioned elsewhere is the one a review
 catches late, when the first job on it fails.
 
+A deliberate exact pin of a transitive package, kept so that test fakes,
+plugins, or adapters share the instance the framework consumes, moves with
+its parent in the same change. An update bot may be configured to leave
+such a pin alone, so a group update that moves the framework resolves a new
+copy beside the pinned one, two copies install, and typecheck or an
+`instanceof` check fails on types that look identical. After a group update,
+confirm the lockfile holds exactly one copy of every deliberately pinned
+transitive package (`pnpm why <pkg>`, `npm ls <pkg>`); when it holds two,
+raise the pin to the version the new parent resolves. An override instead
+forces the old version onto the new parent: one copy, possibly outside the
+parent's range, so check that range too.
+
 State technical value and product or operational value separately. Do not claim
 value for a capability without an evidenced current use. Implement a small,
 clear capability only when it fits the current bounded scope and improves the
