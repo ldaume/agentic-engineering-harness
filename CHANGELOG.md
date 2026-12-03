@@ -6,6 +6,8 @@ current versions live in [`skills-lock.json`](./skills-lock.json). See
 
 ## Recent releases
 
+- `writing-core` 1.9.0: `quality_gate.py` warns on loaded attribution (`beklagt`, `bemängelt`, `complains that`, `laments`), and `references/ai-tells.md` adds it and the unnamed "we" in a text that several organizations or systems read: name the actor. Tests added first.
+
 - `shift-left-security` 1.3.0: new checks for identity fields set after any spread, served SVG and the sandbox policy, secret headers and redirects, credential forms by POST, lockout that cannot lock others out, outbound limiter refunds, CI shell gates that fail open under `-e`, scoped cooldown waivers, and reading every security check on a pull request. Nine primary sources registered (`SRC-SEC-042` to `SRC-SEC-050`); detail in the golden path.
 - `deliver-dependency-upgrades` 1.4.0: a deliberate exact pin of a transitive package moves with its parent, and after a group update the lockfile holds one copy of every such pin.
 - `design-review` 1.15.2: a control is measured at the box with the longest shorter side among itself and its labels, so a tick box inside a 44 px label no longer fails because a second label beside it is one line high; `type.widow` passes a heading that ends on one unbreakable name of 15 characters or more, which fills its own line. Tests added first.
