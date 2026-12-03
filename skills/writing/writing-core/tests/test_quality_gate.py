@@ -432,6 +432,22 @@ def warned(text, lang="en", facts=None, artifact="prose"):
     return check(text, artifact, lang, facts)["warnings"]
 
 
+class LoadedAttributionTest(unittest.TestCase):
+    def test_given_a_need_written_as_a_grievance_when_checked_then_ai_tell(self):
+        for t, lang in (("Die Bibliothek beklagt, dass Anfragen zu lange dauern.", "de"),
+                        ("Der Verein bem\u00e4ngelt die langen Wege.", "de"),
+                        ("Das Amt beschwert sich \u00fcber lange Wege.", "de"),
+                        ("The library complains that requests take too long.", "en"),
+                        ("The club laments the long queues.", "en")):
+            self.assertTrue(any("loaded attribution" in w for w in warned(t, lang)), t)
+
+    def test_given_the_goal_stated_plainly_when_checked_then_no_loaded_attribution(self):
+        for t, lang in (("Die Bibliothek m\u00f6chte, dass Anfragen schneller durchlaufen.", "de"),
+                        ("The library wants requests to move faster.", "en"),
+                        ("File a complaint at the front desk.", "en")):
+            self.assertFalse(any("loaded attribution" in w for w in warned(t, lang)), t)
+
+
 class RepetitionTest(unittest.TestCase):
     def test_given_point_restated_in_other_words_when_checked_then_near_duplicate_warning(self):
         text = ("The export job checks the audit permission before it creates the file. "

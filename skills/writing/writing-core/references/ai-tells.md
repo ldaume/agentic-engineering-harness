@@ -173,6 +173,22 @@ two figures, nothing more.
 - Before: "Das Konzept ist beschlossen. [...] Offen bleibt, ob wir das Konzept umsetzen."
 - After: "Das Konzept ist beschlossen; offen ist der Starttermin."
 
+**Loaded attribution.** "beklagt", "bemängelt", "complains that",
+"laments". The verb turns a need into a grievance and judges the people it
+names, who may be the readers. Say what they want, or what they said. The gate
+warns.
+
+- Before: "Die Bibliothek beklagt, dass Anfragen zu lange dauern."
+- After: "Die Bibliothek möchte, dass Anfragen schneller durchlaufen."
+
+**Unnamed "we".** "wir", "uns", "we", "our" in a text that more than one
+organization or system reads: the reader cannot tell whether a vendor, the
+client, a team or an application acts, builds or runs it. Name the actor in
+each sentence; a legend that defines "we" once does not carry through a page.
+
+- Before: "We store the requests and later we run the service."
+- After: "The request app stores the requests; the library runs it later."
+
 **Bloat.** Intros that announce ("In this section we will look at"),
 summaries of summaries, stacked hedges ("might potentially perhaps"), and
 sentences about the text itself ("As described above", "This document

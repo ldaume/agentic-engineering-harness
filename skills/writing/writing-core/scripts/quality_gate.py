@@ -171,6 +171,10 @@ AI_TELLS: dict[str, str] = {
     "vague attribution (experts argue, Experten sind sich einig); name the source or drop the claim":
         r"(?i)\b(?:experts|observers|critics|industry reports) (?:argue|say|agree|believe|have (?:cited|noted))\b"
         r"|\bexperten (?:sind sich einig|sagen|meinen|argumentieren)\b|\bbranchenberichte\b|\beinige kritiker\b",
+    # A need retold as a grievance judges the people it names, often the reader.
+    "loaded attribution (beklagt, bemängelt, complains that, laments); say what they want or said":
+        r"(?i)\bbeklag(?:t|en|te|ten)\b|\bbemängel(?:t|n|te|ten)\b|\bbeschwer(?:t|en|te|ten) sich\b"
+        r"|\bcomplain(?:s|ed)? that\b|\blament(?:s|ed)?\b|\bbemoan(?:s|ed)?\b",
     # Operating the page itself. A how-to step inside a product ("Click Approve to
     # publish", "Klicken Sie auf Speichern") stays quiet: the verbs need the page as
     # object, a direction, or a reveal goal. design-review's design-loop.mjs carries
@@ -210,6 +214,7 @@ RULE_IDS: list[tuple[str, str]] = [
     ("ai-tell.chat-residue", r"ai-tell: chat residue"),
     ("ai-tell.copula-avoidance", r"ai-tell: copula avoidance"),
     ("ai-tell.vague-attribution", r"ai-tell: vague attribution"),
+    ("ai-tell.loaded-attribution", r"ai-tell: loaded attribution"),
     ("ai-tell.ui-instruction", r"ai-tell: UI operating instruction"),
     ("readability.long-sentence", r"readability: \d+ sentence"),
     ("readability.mean-sentence-length", r"readability: mean sentence length"),
