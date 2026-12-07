@@ -59,8 +59,8 @@ Level `aaa` makes text size and line height failures, raises contrast to 7:1
 limit of 1.4.8; a line of 76 to 80 characters is a note, "above the 45-75
 reading target". A target is the box with the longest shorter side among an input and its labels, so
 a visually hidden radio inside a 44 px label (a segmented control) is the
-label's size. Under a coarse pointer (a touch screen, Playwright `hasTouch`)
-every target needs 44 px at either level, with no spacing exception, and the
+label's size. Under a coarse pointer (`any-pointer: coarse`, so a touch laptop or a tablet with
+a trackpad counts as touch; Playwright `hasTouch`) every target needs 44 px at either level, with no spacing exception, and the
 result names the `pointer` it was measured under; the design loop adds that
 touch pass at phone width (`390 light touch` in a finding's `where`). The
 sizes per input are owned by `frontend-craft`, "Input, Density, and Units".
@@ -235,7 +235,21 @@ Fixtures, all synthetic, each rule with a failing and a passing page, plus the k
 - Desktop and mobile widths; the breakpoints the layout actually uses.
 - Each state: loading, empty, error, success, no permission, offline.
 - Keyboard: every action reachable, order logical, focus visible and never
-  hidden by sticky UI (2.4.11).
+  hidden by sticky UI (2.4.11); the ring meets 3:1 (rule in `frontend-craft`,
+  "Frontend Defaults").
+- Dragging (reorder, slider, map, drawer) has a single-pointer alternative
+  (2.5.7); help (contact, chat, FAQ) sits in the same relative place on every
+  page of a flow (3.2.6); nothing already entered is asked for again in the
+  same process (3.3.7). Rules and implementation: `design-product-ui`,
+  `design-flows`, `design-forms`.
+- Interaction hygiene, each owned by `frontend-craft`, "Interaction and Visual
+  Hygiene": hover styles gated by `(hover: hover)`, truncated text reachable
+  on touch, link text distinguishable by more than color, shapes carried by a
+  background color still visible under `forced-colors: active`, tabular
+  figures actually present in the served font file, a popover shadow with a
+  dark-mode value. Motion rules: `design-core/references/motion.md`.
+- Do not file 4.1.1 Parsing (obsolete in WCAG 2.2); duplicate ids matter only where they break a
+  label or `aria-*` reference (1.3.1, 4.1.2).
 - Error messages and recovery for each failure the flow spec lists.
 - Console: no errors or failed requests during the task.
 - Screenshots per state for the review record.

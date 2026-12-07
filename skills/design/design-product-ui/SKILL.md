@@ -33,7 +33,12 @@ hides the information or action the task needs.
    collide with the browser or screen reader, a command palette when the
    product has many actions (hypothesis; no primary vendor writeup found).
 8. Check accessibility: WCAG 2.2 AA, status not by color alone, focus visible
-   and not hidden (verified) [SRC-A11Y-001] [SRC-PROD-016].
+   and not hidden (verified) [SRC-A11Y-001] [SRC-PROD-016]. Every drag
+   (reorder, board columns, resize) has a single-pointer alternative such as
+   a "Move to..." menu or up and down buttons (2.5.7, verified)
+   [SRC-A11Y-001]. A truncated cell or title is reachable in full on touch and
+   keyboard, not by `title` alone (`frontend-craft`, "Interaction and Visual
+   Hygiene").
 9. For AI features, load `references/ai-native-interfaces.md`.
 10. Validate with task-based tests (`design-research`) and verify in
     the browser (`design-review`).

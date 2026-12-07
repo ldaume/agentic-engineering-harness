@@ -193,6 +193,25 @@ test.describe("given a touch screen, which reports a coarse pointer", () => {
   });
 });
 
+test("given a hybrid device whose primary pointer is fine but which also has a touch screen, when a 36 px button is audited at AA, then it fails the 44 px touch target", async ({ page }) => {
+  // Given a matchMedia that answers like a touch laptop: (pointer: coarse) false, (any-pointer: coarse) true
+  await page.addInitScript(() => {
+    const real = window.matchMedia.bind(window);
+    window.matchMedia = (q) => {
+      const m = real(q);
+      const force = /any-pointer:\s*coarse/.test(q) ? true : /(^|[^-])pointer:\s*coarse/.test(q) ? false : null;
+      return force === null ? m : { matches: force, media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} };
+    };
+  });
+  await page.goto("about:blank"); // an init script runs on navigation, not on setContent
+  // When the page is audited
+  const r = await run(page, shell(`<button style="height:36px;width:120px">Save</button>`), { level: "aa" });
+  // Then the touch size applies and the result names the pointer
+  expect(r.pointer).toBe("coarse");
+  expect(r.findings.targets).toHaveLength(1);
+  expect(r.findings.targets[0]).toMatchObject({ required: "at least 44x44 px" });
+});
+
 test("given a mouse, which reports a fine pointer, when a 36 px button is audited at AA, then it passes the 24 px floor", async ({ page }) => {
   const r = await run(page, shell(`<button style="height:36px;width:120px">Save</button>`), { level: "aa" });
   expect(r.pointer).toBe("fine");

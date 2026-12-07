@@ -10,8 +10,9 @@
   date (2025-10-28), also not a W3C Standard. Use resolver documents (sets
   and modifiers) for themes and modes: light, dark, high contrast, density,
   reduced motion (verified) [SRC-PROD-031]. Control heights and target sizes
-  are a density mode keyed to the pointer (`pointer: coarse`) rather than to
-  a breakpoint, in rem; the sizes come from `frontend-craft`, "Input,
+  are a density mode keyed to the input (`any-pointer: coarse`, because
+  `pointer` reports only the primary device and misses touch laptops)
+  rather than to a breakpoint, in rem; the sizes come from `frontend-craft`, "Input,
   Density, and Units". Tool support must be tested; the
   Style Dictionary release notes read do not mention it (supported)
   [SRC-PROD-004].
@@ -64,7 +65,30 @@ Pairs for the contrast gate:
   (context-dependent) [SRC-PROD-023].
 - In dark themes, raised surfaces step lighter; a component darker than its
   background reads as a hole (context-dependent) [SRC-PROD-017].
+- Shadows are tokens with a value per theme: a popover or menu shadow that
+  reads in light mode vanishes on a dark surface, so the dark value is a
+  heavier alpha, a 1 px border, or a lighter surface step (hypothesis; the
+  mechanism is visible in any dark theme).
 - Check every semantic pair in every theme with `scripts/contrast.py`.
+- Include the focus ring as a pair (its threshold and the translucent-ring
+  trap are in `frontend-craft`, "Frontend Defaults"); `scripts/contrast.py`
+  reads `alpha`.
+
+## Target-size tokens
+
+Name the sizes once and let components consume them as a floor token and a
+touch token, in rem, switched by density mode. The values, the
+`any-pointer: coarse` switch and the hit-area rule are owned by
+`frontend-craft`, "Input, Density, and Units"; do not restate them here.
+
+## Where styles live
+
+Tokens are the only global CSS a system must own (Tailwind v4 `@theme` or CSS
+custom properties). Component styles live with the component as utility
+classes or a module, so a deprecated component takes its styles with it;
+global rules are for pseudo-elements, `:has()`, media-feature gates and the
+theme cascade. Lint for selectors with no consumer when a component is
+removed (`references/governance.md`, deprecation).
 
 ## Motion tokens
 

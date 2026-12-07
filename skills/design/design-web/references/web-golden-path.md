@@ -70,9 +70,10 @@ Rules that follow from the table:
   static HTML show how easily this slips (context-dependent, scan-based)
   [SRC-WEB-028] [SRC-WEB-027].
 - Sticky headers and cookie banners must not cover the focused element
-  (verified, WCAG 2.4.11) [SRC-A11Y-001].
+  (verified, WCAG 2.4.11) [SRC-A11Y-001]; the fix is in `frontend-craft`,
+  "Interaction and Visual Hygiene".
 - Pointer targets at least 24 by 24 CSS px (verified, WCAG 2.5.8)
-  [SRC-A11Y-001]; 44 px under a coarse pointer, density-sized for a mouse,
+  [SRC-A11Y-001]; 44 px when any input is coarse (`any-pointer: coarse`), density-sized for a mouse,
   and which values take rem, em, or px: `frontend-craft`, "Input, Density,
   and Units".
 - Carousels and marquees: pause control, and never the only route to

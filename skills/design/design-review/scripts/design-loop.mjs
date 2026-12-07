@@ -23,7 +23,7 @@
 //            (`motion.reduced`); `shiftAudit` on the loaded page (`perf.layout-shift`); `focusAudit` tabbing through it
 //            (`wcag.focus-visible`, `wcag.focus-not-obscured`). Only `wcag.reflow` and `wcag.non-text-contrast` fail the run;
 //            the other eight are advisory until a real page confirms them.
-//            Touch pass: at phone width in a `hasTouch` context (`pointer: coarse`), `wcag.targets` again at 44 px.
+//            Touch pass: at phone width in a `hasTouch` context (`pointer: coarse` and `any-pointer: coarse`), `wcag.targets` again at 44 px.
 //   jev    - typed questions on the screenshots (TypeSafe Jev, images are an opt-in beta):
 //            a noul is a yes/no probability, a score a level; about $0.0001 per page. `tell.sparse` ("is
 //            the page noticeably sparse") is a second Jev call of its own, so its context does not shift
@@ -1091,7 +1091,7 @@ async function shoot(page, outDir, level) {
   return { shots, audit };
 }
 
-// The same page in a touch context (Playwright `hasTouch` matches `pointer: coarse`), signed in as the page is.
+// The same page in a touch context (Playwright `hasTouch` matches `pointer: coarse` and `any-pointer: coarse`), signed in as the page is.
 // A persistent context has no browser to open a second context in; the touch pass is then left out.
 async function touchPage(page) {
   const browser = page.context().browser();

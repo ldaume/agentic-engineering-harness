@@ -17,7 +17,7 @@
 // A target is measured at the box with the longest shorter side among an input and its labels
 // (input.labels): a visually hidden radio inside a 44px label is the label's size.
 // At AA an undersized target passes when its 24px circle meets no other target (2.5.8 spacing).
-// Under a coarse pointer (a touch screen) every target needs 44px at either level, with no spacing
+// Under a coarse pointer (any-pointer: coarse, so a hybrid device counts as touch) every target needs 44px at either level, with no spacing
 // exception, because a fingertip covers the gap a mouse would aim through (frontend-craft,
 // Input, Density, and Units). The result names the pointer it was measured under.
 // A disabled control (`:disabled`, `aria-disabled="true"`) is an inactive component and exempt from contrast (1.4.3).
@@ -131,7 +131,8 @@
   }
 
   const interactive = 'a[href], button, input:not([type="hidden"]), select, textarea, summary, [role="button"], [role="link"]';
-  const coarse = matchMedia("(pointer: coarse)").matches;
+  // any-pointer, not pointer: `pointer` reports only the primary input, so a touch laptop or a tablet with a trackpad would be measured at the mouse size.
+  const coarse = matchMedia("(any-pointer: coarse)").matches;
   const strict = AAA || coarse;
   const min = strict ? 44 : 24;
   const targets = [];

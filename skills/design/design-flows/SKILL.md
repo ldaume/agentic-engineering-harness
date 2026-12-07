@@ -25,7 +25,10 @@ engineering meets first: failures, interruptions, and missing permissions.
    their recovery; each failure keeps the person's work.
 6. Model interruptions: reload, back, timeout and re-authentication, closing
    the tab, switching device, a second person editing. Time limits follow
-   WCAG 2.2.1 (verified) [SRC-FLOW-007].
+   WCAG 2.2.1 (verified) [SRC-FLOW-007]. Across the steps, help (contact,
+   chat, FAQ) stays in the same relative place (3.2.6), nothing already given
+   is asked again (3.3.7), and a login step needs no puzzle or transcription
+   (3.3.8), all verified in WCAG 2.2 [SRC-A11Y-001].
 7. Write the state model as a Mermaid `stateDiagram-v2`, because interleaved
    async, retry, and approval states produce impossible combinations unless
    they are enumerated (supported; benefit asserted, not measured)

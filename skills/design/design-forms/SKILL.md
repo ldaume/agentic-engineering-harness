@@ -26,10 +26,13 @@ submit, errors on focus) that nobody chose.
    Default: no message while typing, validate on blur after the first edit,
    re-check per keystroke while in error, always validate on submit
    (context-dependent) [SRC-A11Y-011] [SRC-A11Y-014].
-4. Keep submit enabled and explain on click, unless the decision table names
-   your case, because a disabled button hides the reason and is often
-   unreachable by keyboard (context-dependent; expert consensus, no
-   controlled study) [SRC-A11Y-004] [SRC-A11Y-013] [SRC-A11Y-015].
+4. Keep submit enabled and explain on click, because a disabled button hides
+   the reason and is often unreachable by keyboard (context-dependent; expert
+   consensus, no controlled study) [SRC-A11Y-004] [SRC-A11Y-013]
+   [SRC-A11Y-015]. On a press with a required field empty: send nothing, hint
+   under each missing field, focus the one missing field or, for two or more,
+   the error summary (`references/forms.md`); mark required fields in the
+   label before the first press.
 5. On a failed submit keep every value, prefix the title with "Error: ", show
    an error summary that links to each field and takes focus, and repeat the
    same wording at each field (supported) [SRC-A11Y-003] [SRC-A11Y-005]
@@ -42,7 +45,8 @@ submit, errors on focus) that nobody chose.
    `role="alert"` for blocking errors that do not move focus (supported)
    [SRC-A11Y-022].
 8. Plan failure: server error, timeout, offline, session expiry. Input
-   survives every one of them; a long form saves a draft (never secrets).
+   survives every one of them; a long form saves a draft (never secrets),
+   and unsent text survives a reload (`references/interaction-patterns.md`).
 9. Destructive actions: undo when reversible, a specific confirmation naming
    the object when not (context-dependent) [SRC-A11Y-025] [SRC-PROD-008].
 10. Verify in a real browser with the test pattern below, then check the

@@ -15,6 +15,9 @@ module; never a skeleton to mask a slow backend (supported) [SRC-PROD-007].
 | Irreversible or unusually large | Confirmation naming the object and the consequence; focus starts on the least destructive button | supported [SRC-PROD-008] [SRC-A11Y-021] |
 | Legal, financial, or user-data change | One of reversible, checked, or confirmed (WCAG 3.3.4) | verified [SRC-A11Y-001] |
 
+Discard and delete follow the same table: a discard of unsent text confirms
+or offers undo, never silently drops it.
+
 Confirm only what is severe; a dialog on every delete trains people to click
 through it (supported) [SRC-PROD-008]. Name the item: "Delete project
 Atlas and its 214 files?", not "Delete these items?".
@@ -39,6 +42,13 @@ Save on a debounce after input and on blur; show "Saved" quietly in a status
 region; on conflict show both versions instead of overwriting (hypothesis).
 Never persist secrets.
 
+An unsent draft (a comment, a long text field, a half-filled form) survives
+an accidental reload or navigation: while the form is dirty, a `beforeunload`
+guard asks before leaving, and the draft sits in `sessionStorage`, scoped to
+the tab, restored on load, and cleared on submit and on discard
+(context-dependent; the mechanism is standard browser behavior). Remove the
+guard the moment the form is clean, or it nags after a successful send.
+
 ## Status announcements
 
 - Results that do not move focus (saved, sent, 3 results) must be announced
@@ -47,6 +57,8 @@ Never persist secrets.
 - `role="alert"` only for blocking errors; do not stack `aria-live` on it
   (supported) [SRC-A11Y-022].
 - Moving focus is itself an announcement; do not also announce the same text.
+  A hint under a field that receives focus therefore has no `role="alert"`
+  (`references/forms.md`, "Pressing with a required field empty").
 
 ## Dialogs
 

@@ -26,7 +26,14 @@ degrades the task and is hard to ignore (supported) [SRC-WEB-020].
 
 No job from this list: remove the motion. Every motion that stays:
 
-- is never the only carrier of information (supported) [SRC-WEB-021];
+- is never the only carrier of information: a state is also in text, shape,
+  or an attribute, so a reduced-motion or static view still shows it
+  (supported) [SRC-WEB-021];
+- animates `transform` and `opacity` only, because other properties trigger
+  layout or paint on every frame, and a transition lists its properties
+  (`transition: opacity 150ms, transform 150ms`), never `all`, which
+  animates properties nobody meant to move (supported; `frontend-craft`
+  applies it) [SRC-WEB-021];
 - takes 150 ms or less, or nothing, on frequent interactions such as rows,
   tabs, and menu items, because the cost recurs on every click (supported)
   [SRC-WEB-021] [SRC-WEB-023];

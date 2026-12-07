@@ -128,10 +128,13 @@ they interact with an AI system, label synthetic media); details in
 
 Baseline: WCAG 2.2 AA, the W3C Recommendation [SRC-A11Y-001]. AAA is not a
 site-wide policy (WCAG 2.2 conformance note), though cheap AAA criteria are
-welcome. WCAG 3 is a draft [SRC-A11Y-002] and APCA is not part of WCAG 2.2;
-neither is a conformance basis. Regulators lag: EN 301 549 v4.1.1 moves the EU
-web baseline to 2.2 [SRC-A11Y-026]; the US ADA Title II rule still cites 2.1
-AA [SRC-A11Y-027].
+welcome. WCAG 3 is a Working Draft (latest 10 September 2026) [SRC-A11Y-002]
+and APCA is not part of WCAG 2.2; neither is a conformance basis. Regulators
+lag: EN 301 549 v4.1.1 (2026-09) moves the EU benchmark for the European
+Accessibility Act from WCAG 2.1 AA to 2.2 AA, but until the Official Journal
+cites it, v3.2.1 (WCAG 2.1) stays the cited version [SRC-A11Y-026]; the US ADA
+Title II rule still cites 2.1 AA [SRC-A11Y-027]. A 2.2 target satisfies both.
+WCAG 2.2 removed 4.1.1 Parsing as obsolete; do not file it.
 
 ## Maintaining the knowledge base
 

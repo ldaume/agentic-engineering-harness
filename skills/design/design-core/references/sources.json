@@ -17,6 +17,7 @@
     "status-messages"
    ],
    "findings": [
+    "W3C Recommendation of 5 October 2023, republished with errata on 12 December 2024; the 2.2 criteria are additive over 2.1, except that 4.1.1 Parsing no longer applies.",
     "3.3.4 (AA) for pages with legal/financial commitments or that modify/delete user data requires at least one of reversible, checked-with-chance-to-correct, or confirmed-by-review submissions.",
     "3.3.7 Redundant Entry (A, new in 2.2) requires info already given in the same process to be auto-populated or selectable, except when essential, security-required, or no longer valid.",
     "3.3.8 Accessible Authentication Minimum (AA, new) bans cognitive function tests in auth unless an alternative or assisting mechanism exists; notes name password-manager support and copy/paste as satisfying mechanisms.",
@@ -24,6 +25,7 @@
     "2.4.11 Focus Not Obscured Minimum (AA, new) fails when a focused component is entirely hidden by author-created content (for example a sticky header or cookie banner).",
     "4.1.3 Status Messages (AA) requires status messages (success, waiting, progress, errors) to be programmatically determinable by role or properties so AT can present them without focus moving.",
     "3.3.3 Error Suggestion (AA) requires correction suggestions when an input error is auto-detected and a suggestion is known, unless that would jeopardize security or purpose.",
+    "2.5.7 Dragging Movements (AA, new): any function that uses dragging has a single-pointer alternative without dragging, unless essential. 3.2.6 Consistent Help (A, new): help mechanisms repeated across pages of a set appear in the same relative order. 2.4.13 Focus Appearance (AAA, new) and 2.5.5 Target Size (Enhanced, AAA, 44 by 44 CSS px) stay optional. 4.1.1 Parsing is obsolete and removed in 2.2.",
     "Working group recommends sites adopt 2.2 as the conformance target even if regulation cites older versions.",
     "1.4.10 Reflow (AA) requires content without loss of information or functionality and without two-dimensional scrolling at 320 CSS px wide (vertical scrolling content), except content that needs two-dimensional layout.",
     "Conformance note 2: it is not recommended that Level AAA conformance be required as a general policy for entire sites, because not all AAA criteria can be satisfied for some content.",
@@ -3185,7 +3187,8 @@
    ],
    "findings": [
     "V4.1.1 is published as a Harmonised European Standard dated 2026-09 and builds its web requirements on WCAG 2.2 (the document cites WCAG 2.2 clauses and a WCAG 2.2 AAA informative section).",
-    "It states how conformance with WCAG 2.1 AA maps to clauses 9.1 to 9.4, excluding the 2.2-only criteria, so a 2.1 claim and a 2.2 claim stay distinguishable."
+    "It states how conformance with WCAG 2.1 AA maps to clauses 9.1 to 9.4, excluding the 2.2-only criteria, so a 2.1 claim and a 2.2 claim stay distinguishable.",
+    "Until the standard is cited in the Official Journal of the EU, v3.2.1 (built on WCAG 2.1 AA) remains the cited version for the European Accessibility Act; v4.1.1 moves that benchmark to WCAG 2.2 AA once cited."
    ],
    "limits": "Read the front matter, table of contents and conformance clauses only. Citation in the Official Journal of the EU (expected January 2027 per Deque) was not confirmed and decides when it carries presumption of conformity under the European Accessibility Act; that part is supported, not verified.",
    "evidence_level": "verified",

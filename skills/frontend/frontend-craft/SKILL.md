@@ -140,7 +140,10 @@ Avoid:
 - Cheap AAA extras worth keeping: reduced motion for interaction-triggered
   animation (2.3.3), line height 1.5 and lines of at most 80 characters with
   no justified text (1.4.8), and a focus indicator of at least 2px with 3:1
-  against its neighbors (2.4.13).
+  against its neighbors (2.4.13). The 3:1 already binds at AA for the ring as
+  a UI component (1.4.11): a translucent ring color (`ring-blue-500/50`)
+  often fails once composited over the surface, so test the composited value
+  in both schemes.
 - Layout and type defaults, applied when building or touching a screen,
   because each one is a finding the design loop reports afterwards
   (`design-web/references/baseline-css.md` for Baseline status):
@@ -157,7 +160,9 @@ Avoid:
 - Use icons from the installed icon system instead of emojis for UI controls.
 - Use stable dimensions for buttons, toolbars, rows, grids, counters, and
   dynamic labels.
-- Do not animate layout properties; use transform and opacity.
+- Do not animate layout properties; use transform and opacity, and name the
+  properties in a transition (`transition-[opacity,transform]`, never
+  `transition: all`); rule and reasons in `design-core/references/motion.md`.
 - Web fonts: at most two families, WOFF2, subset, preload only the LCP-text
   font, `font-display: swap` with a metric-matched fallback (rules in
   `design-web/references/performance.md`).
@@ -174,8 +179,62 @@ Avoid:
   straight to the decision, not to a list.
 - An action that cannot run yet stays reachable and, on activation, says what
   is missing and marks the places that need attention. In review, a disabled
-  button without a visible reason is a finding; the narrow submit-button
-  exception is in `design-forms`.
+  button without a visible reason is a finding; the only exception, a
+  press that could never help, is in `design-forms`.
+
+## Interaction and Visual Hygiene
+
+Each rule is a finding the review reports later; apply it while building.
+
+- Gate hover styles by `@media (hover: hover)` (Tailwind v4 already does for
+  `hover:`), so a tap on a touch screen does not leave a sticky hover state;
+  nothing critical is revealed on hover alone.
+- Respect `prefers-reduced-motion` per animation, and carry state by more than
+  motion (text, shape, attribute); the rules are in
+  `design-core/references/motion.md`.
+- A sticky header or banner must not cover the focused element: set
+  `scroll-padding-top` (or `scroll-margin-top` on the target) to its height
+  (2.4.11).
+- A text link inside running text is underlined, or marked by another cue
+  that is not color alone (1.4.1), unless its context makes it obvious (a nav
+  bar, a link list).
+- Truncated content (`text-overflow: ellipsis`, `line-clamp`) is reachable in
+  full on every input: expand on press, a detail view, or a popover that opens
+  on focus and tap. A `title` attribute alone is not enough, because touch and
+  keyboard users never see it.
+- Numbers that change or align in columns (counters, prices, table cells) use
+  tabular figures (`font-variant-numeric: tabular-nums`, `tabular-nums` in
+  Tailwind). Then check the font file actually served: subset web fonts often
+  drop OpenType features (`tnum`) and Latin Extended-A (ą, č, ł, ő, ž,
+  and the like), and the browser silently falls back to another face for those
+  glyphs. Inspect the served WOFF2 (`fonttools` `ttx -l`, or the browser's
+  Rendered Fonts panel) and subset with the features and ranges the product's
+  languages need.
+- Shapes carried by a background color alone (a dot, a bar segment, a badge
+  fill, a switch track) vanish when the browser forces colors: add a border or
+  `outline: 1px solid transparent`, which `forced-colors: active` repaints, or
+  use `forced-color-adjust` deliberately.
+- A scrollable overlay (dialog body, popover list, drawer) sets
+  `overscroll-behavior: contain`, so the page behind does not scroll when the
+  end is reached.
+- A popover or menu shadow needs a dark-mode value, because a dark shadow on
+  a dark page is invisible; the shadow token with a value per theme is owned
+  by `design-systems/references/tokens.md`.
+- Form press behavior (hint, focus, required marks) is owned by `design-forms`;
+  use it rather than re-deriving it here.
+
+## Styling Architecture
+
+- Put styles next to the component: utility classes in the markup (Tailwind)
+  or the component's own module. A reader sees one file for one component.
+- Global CSS holds only what a utility or a component cannot: design tokens
+  (Tailwind v4 `@theme`), pseudo-elements, `:has()`, media-feature gates and
+  the theme cascade (`@layer`, `color-scheme`). Everything else stays in the
+  component.
+- Do not grow a global stylesheet by habit. When a selector there has no
+  consumer, delete it in the same change (a build-time unused-CSS check or a
+  grep over the markup finds it); dead selectors cost cascade debugging.
+- Token architecture, naming and target-size tokens: `design-systems`.
 
 ## State Discipline
 
@@ -206,9 +265,12 @@ Do not ship a polished happy path with broken silence everywhere else.
 ## Input, Density, and Units
 
 - Size targets by the input, not the viewport width, because a wide tablet is
-  touched and a narrow desktop window is clicked: `@media (pointer: coarse)`
-  (`any-pointer: coarse` for hybrids) decides target size; breakpoints decide
-  layout [SRC-FE-017].
+  touched and a narrow desktop window is clicked: `@media (any-pointer:
+  coarse)` decides target size; breakpoints decide layout [SRC-FE-017].
+  Not `(pointer: coarse)`: `pointer` reports only the primary input, so a
+  touch laptop or a tablet with a trackpad gets the mouse size while its
+  fingers do the pressing. In Tailwind v4 the variant is `any-pointer-coarse:`
+  (`min-h-9 any-pointer-coarse:min-h-11`).
 - Every pointer target, on every device: at least 24 by 24 CSS px, or spaced
   so a 24 px circle centered on each meets no other target (WCAG 2.5.8 AA, the
   hard floor; inline links in a sentence are exempt) [SRC-FE-016].
@@ -216,9 +278,14 @@ Do not ship a polished happy path with broken silence everywhere else.
   admin screens) about 2rem to 2.25rem, default product controls about
   2.5rem. Lifting every desktop control to 44 px buys nothing a mouse needs
   and costs the density a daily user scans by.
-- Coarse pointer: every control at least 2.75rem (44 px; 2.5.5 AAA, the touch
-  guidance of both mobile platforms). When the visual should stay small, grow
-  the hit area with padding or a pseudo-element, not the drawn control.
+- Coarse pointer: every control at least 2.75rem (44 px; Apple's 44 pt guidance
+  and 2.5.5 AAA; Material's Android figure is 48 dp, use it in an Android
+  surface). When the visual should stay small, grow the hit area with padding
+  or a pseudo-element, not the drawn control. 24 px stays the AA floor on
+  every input.
+- Drag (reorder, slider thumb, map pan, resizable pane) always has a
+  single-pointer alternative: a button pair, a menu action, or a keyboard
+  path (2.5.7 AA, new in 2.2); decide the pattern in `design-product-ui`.
 - Units: ask whether the value should grow when the reader raises the
   browser's default font size [SRC-FE-018]. Yes: `rem` for font sizes,
   control heights and min-heights (target sizes included), vertical space
@@ -231,7 +298,7 @@ Do not ship a polished happy path with broken silence everywhere else.
   `font-size` in px; it overrides the reader's setting.
 - Verify both inputs in the browser suite: a fine-pointer project asserts the
   24 px floor, a touch project (Playwright `hasTouch: true` matches
-  `pointer: coarse`) asserts 44 px on every control. One 44 px rule for every
+  `pointer: coarse` and `any-pointer: coarse`) asserts 44 px on every control. One 44 px rule for every
   width fails dense desktop screens for no reader's benefit.
 
 ## Mobile Rules
@@ -283,7 +350,8 @@ scripts; a review does not load it.
 - Are loading, empty, error, and success states present?
 - Does mobile collapse cleanly without hidden actions or horizontal scroll?
 - Are focus, labels, roles, contrast, keyboard access, and reduced motion
-  handled to WCAG 2.2 AA?
+  handled to WCAG 2.2 AA (EN 301 549 v4.1.1 moves the EU benchmark to the
+  same level; WCAG 3 is a draft, not a target)?
 - Does the implementation follow existing tokens and component patterns?
 - Is every new dependency justified?
 - Did the design loop run on every changed page or screen and come back with
