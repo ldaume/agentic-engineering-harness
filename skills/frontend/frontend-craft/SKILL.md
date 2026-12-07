@@ -179,8 +179,8 @@ Avoid:
   straight to the decision, not to a list.
 - An action that cannot run yet stays reachable and, on activation, says what
   is missing and marks the places that need attention. In review, a disabled
-  button without a visible reason is a finding; the narrow submit-button
-  exception is in `design-forms`.
+  button without a visible reason is a finding; the only exception, a
+  press that could never help, is in `design-forms`.
 
 ## Interaction and Visual Hygiene
 
@@ -217,9 +217,9 @@ Each rule is a finding the review reports later; apply it while building.
 - A scrollable overlay (dialog body, popover list, drawer) sets
   `overscroll-behavior: contain`, so the page behind does not scroll when the
   end is reached.
-- A shadow that lifts a popover or menu in light mode needs its own dark-mode
-  value (heavier alpha, or a border or lighter surface), because a dark shadow
-  on a dark page is invisible; make the shadow a token with a value per scheme.
+- A popover or menu shadow needs a dark-mode value, because a dark shadow on
+  a dark page is invisible; the shadow token with a value per theme is owned
+  by `design-systems/references/tokens.md`.
 - Form press behavior (hint, focus, required marks) is owned by `design-forms`;
   use it rather than re-deriving it here.
 

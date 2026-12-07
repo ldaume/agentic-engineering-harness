@@ -70,8 +70,8 @@ Rules that follow from the table:
   static HTML show how easily this slips (context-dependent, scan-based)
   [SRC-WEB-028] [SRC-WEB-027].
 - Sticky headers and cookie banners must not cover the focused element
-  (verified, WCAG 2.4.11) [SRC-A11Y-001]; `scroll-padding-top` set to the
-  header height is the usual fix.
+  (verified, WCAG 2.4.11) [SRC-A11Y-001]; the fix is in `frontend-craft`,
+  "Interaction and Visual Hygiene".
 - Pointer targets at least 24 by 24 CSS px (verified, WCAG 2.5.8)
   [SRC-A11Y-001]; 44 px when any input is coarse (`any-pointer: coarse`), density-sized for a mouse,
   and which values take rem, em, or px: `frontend-craft`, "Input, Density,

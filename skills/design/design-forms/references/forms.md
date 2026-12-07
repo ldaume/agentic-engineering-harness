@@ -54,9 +54,11 @@ with a required field empty (context-dependent; mechanism checkable)
 2. Show a hint under each missing field, in the field's words ("Enter your
    email address"), set `aria-invalid="true"`, and tie the hint to the input
    with `aria-describedby`.
-3. Move focus to the first missing field. Focus moving is the announcement,
-   so the hint carries no `role="alert"` and no `aria-live`; both would read
-   the same text twice (supported) [SRC-A11Y-022].
+3. One missing field: move focus to it. Two or more: render the error
+   summary below and focus the summary (each field still gets its hint).
+   Focus moving is the announcement, so a hint carries no `role="alert"` and
+   no `aria-live`; both would read the same text twice (supported)
+   [SRC-A11Y-022].
 4. Block activation only while the request is in flight, with progress text
    ("Creating account...") and the button still focusable (`aria-disabled`,
    not the `disabled` attribute).
@@ -64,8 +66,8 @@ with a required field empty (context-dependent; mechanism checkable)
 Mark required fields in the label text before anyone presses ("Email
 (required)", or an explained asterisk), never by color alone (1.4.1, 3.3.2).
 Use the destructive color for the hint and border only after a failed press,
-so an untouched form does not open in red. Two or more failing fields, or a
-server-side failure, still get the error summary below.
+so an untouched form does not open in red. A server-side failure gets the
+error summary below.
 
 A single-field composer (chat, comment, search) is different: an empty send
 is a quiet no-op, with no hint and no error, because the empty state already
@@ -152,10 +154,8 @@ name@example.com."
 ## Accessibility checks
 
 Labels visible and programmatic (1.3.1); errors in text (3.3.1); focus
-visible and not hidden by sticky UI (2.4.7, 2.4.11; `scroll-padding-top` on
-the scroll container keeps a sticky header from covering a field focus
-scrolls to); targets at least 24 px (2.5.8) and 44 px for touch (sizes in
-`frontend-craft`); nothing asked twice in one process (3.3.7); status
+visible and not hidden by sticky UI (2.4.7, 2.4.11; the scroll fix is in
+`frontend-craft`); target sizes (2.5.8) per `frontend-craft`; nothing asked twice in one process (3.3.7); status
 announced (4.1.3); all verified [SRC-A11Y-001].
 
 ## Example

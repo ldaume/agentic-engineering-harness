@@ -235,8 +235,8 @@ Fixtures, all synthetic, each rule with a failing and a passing page, plus the k
 - Desktop and mobile widths; the breakpoints the layout actually uses.
 - Each state: loading, empty, error, success, no permission, offline.
 - Keyboard: every action reachable, order logical, focus visible and never
-  hidden by sticky UI (2.4.11); the ring is at least 3:1 against what it sits
-  on (1.4.11), and a translucent ring color is composited before it is read.
+  hidden by sticky UI (2.4.11); the ring meets 3:1 (rule in `frontend-craft`,
+  "Frontend Defaults").
 - Dragging (reorder, slider, map, drawer) has a single-pointer alternative
   (2.5.7); help (contact, chat, FAQ) sits in the same relative place on every
   page of a flow (3.2.6); nothing already entered is asked for again in the
@@ -248,8 +248,7 @@ Fixtures, all synthetic, each rule with a failing and a passing page, plus the k
   background color still visible under `forced-colors: active`, tabular
   figures actually present in the served font file, a popover shadow with a
   dark-mode value. Motion rules: `design-core/references/motion.md`.
-- Do not file 4.1.1 Parsing: WCAG 2.2 marks it obsolete and removed, and
-  axe no longer reports it; duplicate ids matter only where they break a
+- Do not file 4.1.1 Parsing (obsolete in WCAG 2.2); duplicate ids matter only where they break a
   label or `aria-*` reference (1.3.1, 4.1.2).
 - Error messages and recovery for each failure the flow spec lists.
 - Console: no errors or failed requests during the task.

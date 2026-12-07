@@ -70,21 +70,16 @@ Pairs for the contrast gate:
   heavier alpha, a 1 px border, or a lighter surface step (hypothesis; the
   mechanism is visible in any dark theme).
 - Check every semantic pair in every theme with `scripts/contrast.py`.
-- Include the focus ring: its composited color is a pair against the surface
-  it sits on at 3:1 (1.4.11), and a translucent ring needs its `alpha` in the
-  pair (`scripts/contrast.py` reads it) [SRC-A11Y-001].
+- Include the focus ring as a pair (its threshold and the translucent-ring
+  trap are in `frontend-craft`, "Frontend Defaults"); `scripts/contrast.py`
+  reads `alpha`.
 
 ## Target-size tokens
 
-Name the sizes once and let components consume them: `size.target.min` 1.5rem
-(24 px, the WCAG 2.5.8 AA floor on every input), `size.target.touch` 2.75rem
-(44 px; Apple 44 pt, 2.5.5 AAA) and, for an Android surface,
-`size.target.touch-android` 3rem (Material 48 dp). Density modes pick between
-them: the touch value applies under `@media (any-pointer: coarse)`, not
-`(pointer: coarse)`, so hybrid devices get it too; the drawn control may stay
-smaller than the hit area (padding or a pseudo-element) (verified for the
-floor [SRC-A11Y-001]; the platform sizes are the vendors' guidance). How a
-screen applies them: `frontend-craft`, "Input, Density, and Units".
+Name the sizes once and let components consume them as a floor token and a
+touch token, in rem, switched by density mode. The values, the
+`any-pointer: coarse` switch and the hit-area rule are owned by
+`frontend-craft`, "Input, Density, and Units"; do not restate them here.
 
 ## Where styles live
 
