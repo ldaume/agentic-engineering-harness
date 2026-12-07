@@ -32,7 +32,7 @@ design, which is why none of them has a fixed default.
 | Situation | Pattern | Evidence |
 |---|---|---|
 | Several fields, any non-obvious requirement | Enabled; validate on click; summary + focus | context-dependent [SRC-A11Y-004] [SRC-A11Y-013] [SRC-A11Y-015] |
-| One required choice not yet made, nothing else on the step | May be disabled with `aria-disabled="true"` (stays focusable), a visible reason, readable contrast, action blocked in code | context-dependent [SRC-A11Y-007] [SRC-A11Y-016] |
+| One required choice not yet made, nothing else on the step | Still pressable, with the press behavior below. `aria-disabled="true"` (stays focusable, visible reason, readable contrast, action blocked in code) only when a press could never help, such as no option to choose | context-dependent [SRC-A11Y-007] [SRC-A11Y-016] |
 | Request in flight | Label changes ("Creating account..."), second activation ignored, button stays focusable; idempotent endpoint | supported [SRC-A11Y-004] [SRC-A11Y-016] |
 | Person lacks permission | Hide or explain; never a silent disabled control | hypothesis |
 
@@ -43,6 +43,33 @@ controlled study compares completion rates. The case against disabling rests
 on checkable mechanisms: native `disabled` removes the button from the tab
 order, inactive controls are exempt from contrast rules, and the person
 cannot learn what is missing.
+
+## Pressing with a required field empty
+
+The submit button stays pressable until a request is in flight. On a press
+with a required field empty (context-dependent; mechanism checkable)
+[SRC-A11Y-004] [SRC-A11Y-013]:
+
+1. Send nothing.
+2. Show a hint under each missing field, in the field's words ("Enter your
+   email address"), set `aria-invalid="true"`, and tie the hint to the input
+   with `aria-describedby`.
+3. Move focus to the first missing field. Focus moving is the announcement,
+   so the hint carries no `role="alert"` and no `aria-live`; both would read
+   the same text twice (supported) [SRC-A11Y-022].
+4. Block activation only while the request is in flight, with progress text
+   ("Creating account...") and the button still focusable (`aria-disabled`,
+   not the `disabled` attribute).
+
+Mark required fields in the label text before anyone presses ("Email
+(required)", or an explained asterisk), never by color alone (1.4.1, 3.3.2).
+Use the destructive color for the hint and border only after a failed press,
+so an untouched form does not open in red. Two or more failing fields, or a
+server-side failure, still get the error summary below.
+
+A single-field composer (chat, comment, search) is different: an empty send
+is a quiet no-op, with no hint and no error, because the empty state already
+says what is missing.
 
 ## Validation timing
 
@@ -125,8 +152,11 @@ name@example.com."
 ## Accessibility checks
 
 Labels visible and programmatic (1.3.1); errors in text (3.3.1); focus
-visible and not hidden by sticky UI (2.4.7, 2.4.11); targets at least 24 px
-(2.5.8); status announced (4.1.3); all verified [SRC-A11Y-001].
+visible and not hidden by sticky UI (2.4.7, 2.4.11; `scroll-padding-top` on
+the scroll container keeps a sticky header from covering a field focus
+scrolls to); targets at least 24 px (2.5.8) and 44 px for touch (sizes in
+`frontend-craft`); nothing asked twice in one process (3.3.7); status
+announced (4.1.3); all verified [SRC-A11Y-001].
 
 ## Example
 
