@@ -10,8 +10,9 @@
   date (2025-10-28), also not a W3C Standard. Use resolver documents (sets
   and modifiers) for themes and modes: light, dark, high contrast, density,
   reduced motion (verified) [SRC-PROD-031]. Control heights and target sizes
-  are a density mode keyed to the pointer (`pointer: coarse`) rather than to
-  a breakpoint, in rem; the sizes come from `frontend-craft`, "Input,
+  are a density mode keyed to the input (`any-pointer: coarse`, because
+  `pointer` reports only the primary device and misses touch laptops)
+  rather than to a breakpoint, in rem; the sizes come from `frontend-craft`, "Input,
   Density, and Units". Tool support must be tested; the
   Style Dictionary release notes read do not mention it (supported)
   [SRC-PROD-004].
@@ -64,7 +65,35 @@ Pairs for the contrast gate:
   (context-dependent) [SRC-PROD-023].
 - In dark themes, raised surfaces step lighter; a component darker than its
   background reads as a hole (context-dependent) [SRC-PROD-017].
+- Shadows are tokens with a value per theme: a popover or menu shadow that
+  reads in light mode vanishes on a dark surface, so the dark value is a
+  heavier alpha, a 1 px border, or a lighter surface step (hypothesis; the
+  mechanism is visible in any dark theme).
 - Check every semantic pair in every theme with `scripts/contrast.py`.
+- Include the focus ring: its composited color is a pair against the surface
+  it sits on at 3:1 (1.4.11), and a translucent ring needs its `alpha` in the
+  pair (`scripts/contrast.py` reads it) [SRC-A11Y-001].
+
+## Target-size tokens
+
+Name the sizes once and let components consume them: `size.target.min` 1.5rem
+(24 px, the WCAG 2.5.8 AA floor on every input), `size.target.touch` 2.75rem
+(44 px; Apple 44 pt, 2.5.5 AAA) and, for an Android surface,
+`size.target.touch-android` 3rem (Material 48 dp). Density modes pick between
+them: the touch value applies under `@media (any-pointer: coarse)`, not
+`(pointer: coarse)`, so hybrid devices get it too; the drawn control may stay
+smaller than the hit area (padding or a pseudo-element) (verified for the
+floor [SRC-A11Y-001]; the platform sizes are the vendors' guidance). How a
+screen applies them: `frontend-craft`, "Input, Density, and Units".
+
+## Where styles live
+
+Tokens are the only global CSS a system must own (Tailwind v4 `@theme` or CSS
+custom properties). Component styles live with the component as utility
+classes or a module, so a deprecated component takes its styles with it;
+global rules are for pseudo-elements, `:has()`, media-feature gates and the
+theme cascade. Lint for selectors with no consumer when a component is
+removed (`references/governance.md`, deprecation).
 
 ## Motion tokens
 
