@@ -32,6 +32,11 @@ Before changing code:
 - If multiple consequential interpretations remain after investigation, present
   them with a recommendation - do not pick silently.
 - Name simpler approaches and push back when warranted.
+- A form the request names is a requirement: a switch, a table, a dropdown, a
+  file format. Build that one (a switch is one control that shows its state, not
+  a pair of action buttons). If it cannot be built or another form seems better,
+  say so and get agreement before building anything else; never ship a
+  substitute as if it were the thing asked for.
 - Stop before the dependent change when uncertainty cannot be resolved safely.
 
 ## Simplicity first
