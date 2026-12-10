@@ -35,7 +35,7 @@
       "source": "local",
       "sourceType": "path",
       "skillPath": "skills/engineering/coding-discipline/SKILL.md",
-      "version": "1.6.1"
+      "version": "1.7.0"
     },
     "completion-gate": {
       "source": "local",

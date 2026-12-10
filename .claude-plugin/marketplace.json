@@ -20,7 +20,7 @@
       "name": "ldaume-engineering",
       "source": "./skills/engineering",
       "description": "The engineering Skills of the agentic engineering harness: agent-sync, build-autonomous-agents, coding-discipline, completion-gate, deliver-dependency-upgrades, documentation-and-adrs, grill-harness-with-docs, learn-agentic-engineering, pnpm, renovate, scaffold-harness, scaffold-monorepo, shift-left-security, start-gate, update-harness, write-a-skill.",
-      "version": "23.56.16"
+      "version": "23.57.15"
     },
     {
       "name": "ldaume-frontend",
