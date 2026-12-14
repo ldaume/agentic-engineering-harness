@@ -6,6 +6,10 @@ current versions live in [`skills-lock.json`](./skills-lock.json). See
 
 ## Recent releases
 
+- `playwright-best-practices` 2.1.0: a new section, Before-and-After Screenshots, proves a refactor changed nothing visible with zero differing pixels and no tolerance: time frozen on server and browser, reseed per page, a screenshot counts once two in a row are identical, generated ids normalized, and Chromium launched with `--disable-gpu-rasterization --disable-partial-raster` against anti-aliased edges that differ between launches.
+- `design-forms` 1.4.0: a notice that belongs to a button is tied by `aria-describedby` without `aria-invalid`; a new section, Limits and consequential changes: let the control's shape carry a limit (one select with "No other" instead of checkboxes that grey out), show fixed parts as text, and say who sees what before a sharing change, with the server as the guard.
+- `design-core` 1.9.0: three more generic-look tells: text characters standing in for icons, a card inside a card, and several filled primary buttons on one screen.
+
 - `writing-core` 1.9.0: `quality_gate.py` warns on loaded attribution (`beklagt`, `bemängelt`, `complains that`, `laments`), and `references/ai-tells.md` adds it and the unnamed "we" in a text that several organizations or systems read: name the actor. Tests added first.
 
 - `shift-left-security` 1.3.0: new checks for identity fields set after any spread, served SVG and the sandbox policy, secret headers and redirects, credential forms by POST, lockout that cannot lock others out, outbound limiter refunds, CI shell gates that fail open under `-e`, scoped cooldown waivers, and reading every security check on a pull request. Nine primary sources registered (`SRC-SEC-042` to `SRC-SEC-050`); detail in the golden path.

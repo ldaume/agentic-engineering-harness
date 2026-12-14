@@ -70,6 +70,33 @@ Locators no longer prove role or name, so check them on purpose:
   `await expect(page.getByTestId('account-menu')).toHaveRole('button')` and
   `toHaveAccessibleName(...)`. These are assertions, never locators.
 
+## Before-and-After Screenshots
+
+A refactor that claims "nothing a person sees changed" is proven by two
+captures that compare to zero differing pixels, with no tolerance and no
+mask: a tolerance hides the one-pixel shift the refactor was not supposed to
+make. Remove each source of noise instead of absorbing it:
+
+- Freeze time on both sides: the server process (a preloaded fixed `Date`)
+  and the browser (`page.clock.setFixedTime`), set far enough ahead that
+  session cookies stay valid. Seeded timestamps and "updated at" labels
+  otherwise differ per run.
+- Fix time zone, locale, and reduced motion; take screenshots with
+  `animations: "disabled"`.
+- Reseed the data before every page, so a page that changed the data cannot
+  leak rows into the next one.
+- Count a screenshot only when two consecutive ones are byte-identical; a
+  page still loading otherwise shows up as a difference.
+- Normalize generated ids (uuids) inside test ids before comparing styles.
+- Launch Chromium with `--disable-gpu-rasterization --disable-partial-raster`.
+  Without them, anti-aliased edges of rounded corners can differ by one color
+  level from one browser launch to the next while staying stable within a
+  launch; `--disable-gpu` alone does not remove it.
+
+Prove the harness before trusting it: three captures of one commit compare
+to zero, and a deliberate one-pixel change on one page is caught on exactly
+the combinations where it shows.
+
 ## Red Flags
 
 - `waitForTimeout`
