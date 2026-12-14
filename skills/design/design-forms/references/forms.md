@@ -69,6 +69,30 @@ Use the destructive color for the hint and border only after a failed press,
 so an untouched form does not open in red. A server-side failure gets the
 error summary below.
 
+A notice that belongs to the button itself ("This is the setting in use
+already. Choose another one to save.") is tied to the button with
+`aria-describedby`, without `aria-invalid`: a button holds no value that could
+be wrong, and ARIA does not support `aria-invalid` on the button role
+(verified). Focus stays on the button, whose description now carries the
+notice.
+
+## Limits and consequential changes
+
+- **Let the control's shape carry a limit.** "One owner plus at most one
+  other" is one select whose first option is "No other", not a row of
+  checkboxes that grey out once one is ticked: a single choice cannot exceed
+  the limit, and nothing is disabled without a reason (hypothesis; the
+  mechanism, no silent disabled control, is checkable).
+- **Fixed parts are text, not locked controls.** A value the person cannot
+  change here ("Operated by ...") reads as text; a disabled checkbox for it
+  is a control that never acts (context-dependent).
+- **Say the consequence before a change that alters who sees what.** Sharing
+  settings, roles, and brand or theme switches that apply to everyone state in
+  one sentence what changes and for whom ("People in ... will see this and its
+  items") before saving, and the server enforces the limit and the
+  permission; the form is not the guard, because a request can skip the form
+  (verified for the server check; the sentence is hypothesis).
+
 A single-field composer (chat, comment, search) is different: an empty send
 is a quiet no-op, with no hint and no error, because the empty state already
 says what is missing.

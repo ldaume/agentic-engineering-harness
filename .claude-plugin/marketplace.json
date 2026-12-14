@@ -14,7 +14,7 @@
       "name": "ldaume-design",
       "source": "./skills/design",
       "description": "The design Skills of the agentic engineering harness: design-core, design-dataviz, design-flows, design-forms, design-product-ui, design-research, design-review, design-slides, design-systems, design-web, quality-sweep.",
-      "version": "11.53.10"
+      "version": "11.55.10"
     },
     {
       "name": "ldaume-engineering",
@@ -44,7 +44,7 @@
       "name": "ldaume-testing",
       "source": "./skills/testing",
       "description": "The testing Skills of the agentic engineering harness: playwright-best-practices, testing-strategies.",
-      "version": "3.10.1"
+      "version": "3.11.0"
     },
     {
       "name": "ldaume-writing",

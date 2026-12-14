@@ -23,6 +23,10 @@ supported [SRC-WEB-031].
 - A colored left-edge accent bar on rounded panels.
 - Glassmorphism without a reason (depth or layering the task needs).
 - Emoji or generic line icons as feature bullets.
+- Text characters standing in for icons (`?` for help, a paperclip glyph
+  for attachments).
+- A card inside a card, where a heading or spacing would group the content.
+- Several filled primary buttons competing on one screen.
 - Stock 3D or blob illustrations instead of the product itself.
 - Fade-in-on-scroll on everything.
 - Everything visible at once, with no hierarchy of attention.
