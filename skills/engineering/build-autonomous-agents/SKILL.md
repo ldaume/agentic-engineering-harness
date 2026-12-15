@@ -40,6 +40,9 @@ sufficient: they are cheaper, testable, and never improvise.
 Use a subagent only when its independent context, tools, or evaluation boundary
 improves the result enough to justify delegation.
 
+To choose between a native subagent and a batch of headless model calls, read
+[HEADLESS-CALLS.md](./HEADLESS-CALLS.md).
+
 For review loops, questions to people, and repair bounds, read
 [REVIEW-LOOPS.md](./REVIEW-LOOPS.md). Core rules: a send-back always records
 what to fix; a person is asked only what only they can answer, after the agents
