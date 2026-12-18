@@ -263,8 +263,8 @@ Do not ship a polished happy path with broken silence everywhere else.
   plural and select in the message, formatting through the library or `Intl`
   with an explicit time zone, never concatenated fragments or hand-built
   "3 min ago". If the repo is localized, update all required locales in the
-  established message system. Before adding or reviewing text or localization
-  setup, read [references/i18n.md](references/i18n.md).
+  established message system. Before adding or reviewing text, dates, numbers, or
+  localization setup, read [references/i18n.md](references/i18n.md).
 - Blame the system, not the user, when recovery is possible.
 
 ## Input, Density, and Units
