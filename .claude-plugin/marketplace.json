@@ -26,7 +26,7 @@
       "name": "ldaume-frontend",
       "source": "./skills/frontend",
       "description": "The frontend Skills of the agentic engineering harness: frontend-craft.",
-      "version": "1.13.0"
+      "version": "1.14.0"
     },
     {
       "name": "ldaume-infrastructure",
