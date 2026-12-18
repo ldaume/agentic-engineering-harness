@@ -125,7 +125,7 @@
       "source": "local",
       "sourceType": "path",
       "skillPath": "skills/frontend/frontend-craft/SKILL.md",
-      "version": "1.13.0"
+      "version": "1.14.0"
     },
     "gitea-actions": {
       "source": "local",

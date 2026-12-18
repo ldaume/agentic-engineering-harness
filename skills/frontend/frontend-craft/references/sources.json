@@ -299,6 +299,215 @@
       "limits": "Practitioner guidance (last updated 2025-05-15), not a standard; trade-offs for fixed widths are left to context.",
       "evidence_level": "verified",
       "revisit": "2027-11"
+    },
+    {
+      "id": "SRC-FE-019",
+      "title": "ICU User Guide: Formatting Messages",
+      "url": "https://unicode-org.github.io/icu/userguide/format_parse/messages/",
+      "publisher": "Unicode ICU",
+      "published": "unknown",
+      "accessed": "2026-12-18",
+      "type": "standard",
+      "domains": ["i18n"],
+      "findings": [
+        "ICU MessageFormat patterns take arguments and the plural, select, and selectordinal types, so a whole sentence with counts or cases is one message.",
+        "Concatenating sentence fragments does not translate; the message pattern carries the sentence."
+      ],
+      "limits": "ICU4C/ICU4J documentation; JavaScript libraries implement a subset or dialect.",
+      "evidence_level": "verified",
+      "revisit": "2027-12"
+    },
+    {
+      "id": "SRC-FE-020",
+      "title": "CLDR Language Plural Rules (UTS #35)",
+      "url": "https://www.unicode.org/reports/tr35/tr35-numbers.html#Language_Plural_Rules",
+      "publisher": "Unicode Consortium",
+      "published": "unknown",
+      "accessed": "2026-12-18",
+      "type": "standard",
+      "domains": ["i18n"],
+      "findings": [
+        "CLDR defines up to six plural categories (zero, one, two, few, many, other) per language; English uses only one and other."
+      ],
+      "limits": "Specification; rules are updated with each CLDR release.",
+      "evidence_level": "verified",
+      "revisit": "2027-12"
+    },
+    {
+      "id": "SRC-FE-021",
+      "title": "Intl (MDN)",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl",
+      "publisher": "MDN Web Docs",
+      "published": "unknown",
+      "accessed": "2026-12-18",
+      "type": "practitioner",
+      "domains": ["i18n"],
+      "findings": [
+        "Intl provides locale-sensitive DateTimeFormat, NumberFormat, RelativeTimeFormat, ListFormat, and PluralRules; DateTimeFormat accepts an explicit timeZone option."
+      ],
+      "limits": "Browser support per API is listed on each MDN page.",
+      "evidence_level": "context-dependent",
+      "revisit": "2027-12"
+    },
+    {
+      "id": "SRC-FE-022",
+      "title": "Internationalization questions and answers (W3C)",
+      "url": "https://www.w3.org/International/questions/qa-i18n",
+      "publisher": "W3C Internationalization Activity",
+      "published": "unknown",
+      "accessed": "2026-12-18",
+      "type": "standard",
+      "domains": ["i18n"],
+      "findings": [
+        "Internationalization is designing so a product can adapt to languages and regions without engineering changes; localization is the adaptation itself."
+      ],
+      "limits": "W3C guidance, not a normative specification.",
+      "evidence_level": "verified",
+      "revisit": "2027-12"
+    },
+    {
+      "id": "SRC-FE-023",
+      "title": "Structural markup and right-to-left text in HTML (W3C)",
+      "url": "https://www.w3.org/International/questions/qa-html-dir",
+      "publisher": "W3C Internationalization Activity",
+      "published": "unknown",
+      "accessed": "2026-12-18",
+      "type": "standard",
+      "domains": ["i18n"],
+      "findings": [
+        "Set the dir attribute for right-to-left content and prefer markup and logical direction over physical left and right."
+      ],
+      "limits": "W3C guidance.",
+      "evidence_level": "verified",
+      "revisit": "2027-12"
+    },
+    {
+      "id": "SRC-FE-024",
+      "title": "next-intl documentation",
+      "url": "https://next-intl.dev/docs/getting-started",
+      "publisher": "next-intl",
+      "published": "unknown",
+      "accessed": "2026-12-18",
+      "type": "practitioner",
+      "domains": ["i18n"],
+      "findings": [
+        "next-intl provides ICU message syntax, server-side translation for the Next.js App Router, and type checks for message keys."
+      ],
+      "limits": "Vendor docs; one example among several libraries.",
+      "evidence_level": "context-dependent",
+      "revisit": "2027-12"
+    },
+    {
+      "id": "SRC-FE-025",
+      "title": "FormatJS: Intl MessageFormat",
+      "url": "https://formatjs.github.io/docs/intl-messageformat/",
+      "publisher": "FormatJS",
+      "published": "unknown",
+      "accessed": "2026-12-18",
+      "type": "practitioner",
+      "domains": ["i18n"],
+      "findings": [
+        "FormatJS implements ICU MessageFormat in JavaScript and ships an ESLint plugin and message extraction tooling."
+      ],
+      "limits": "Vendor docs; one example among several libraries.",
+      "evidence_level": "context-dependent",
+      "revisit": "2027-12"
+    },
+    {
+      "id": "SRC-FE-026",
+      "title": "Lingui",
+      "url": "https://lingui.dev/",
+      "publisher": "Lingui",
+      "published": "unknown",
+      "accessed": "2026-12-18",
+      "type": "practitioner",
+      "domains": ["i18n"],
+      "findings": [
+        "Lingui reads ICU MessageFormat, extracts messages, and compiles catalogs."
+      ],
+      "limits": "Vendor docs; one example among several libraries.",
+      "evidence_level": "context-dependent",
+      "revisit": "2027-12"
+    },
+    {
+      "id": "SRC-FE-027",
+      "title": "Vue I18n",
+      "url": "https://vue-i18n.intlify.dev/",
+      "publisher": "Intlify",
+      "published": "unknown",
+      "accessed": "2026-12-18",
+      "type": "practitioner",
+      "domains": ["i18n"],
+      "findings": [
+        "Vue I18n provides message formatting, pluralization, and number and datetime formats for Vue."
+      ],
+      "limits": "Vendor docs; one example among several libraries.",
+      "evidence_level": "context-dependent",
+      "revisit": "2027-12"
+    },
+    {
+      "id": "SRC-FE-028",
+      "title": "Paraglide JS",
+      "url": "https://inlang.com/m/gerwxhwr/library-inlang-paraglideJs",
+      "publisher": "inlang",
+      "published": "unknown",
+      "accessed": "2026-12-18",
+      "type": "practitioner",
+      "domains": ["i18n"],
+      "findings": [
+        "Paraglide compiles messages into functions so only the messages a page uses are bundled."
+      ],
+      "limits": "Vendor docs; one example among several libraries.",
+      "evidence_level": "context-dependent",
+      "revisit": "2027-12"
+    },
+    {
+      "id": "SRC-FE-029",
+      "title": "i18next: JSON format and plurals",
+      "url": "https://www.i18next.com/misc/json-format",
+      "publisher": "i18next",
+      "published": "unknown",
+      "accessed": "2026-12-18",
+      "type": "practitioner",
+      "domains": ["i18n"],
+      "findings": [
+        "i18next uses its own JSON message format by default and reads ICU MessageFormat through a plugin."
+      ],
+      "limits": "Vendor docs; one example among several libraries.",
+      "evidence_level": "context-dependent",
+      "revisit": "2027-12"
+    },
+    {
+      "id": "SRC-FE-030",
+      "title": "Project Fluent",
+      "url": "https://projectfluent.org/",
+      "publisher": "Mozilla",
+      "published": "unknown",
+      "accessed": "2026-12-18",
+      "type": "practitioner",
+      "domains": ["i18n"],
+      "findings": [
+        "Fluent is a localization system whose messages handle plurals and grammatical variants in the translation, not in code."
+      ],
+      "limits": "Vendor docs; one example among several formats.",
+      "evidence_level": "context-dependent",
+      "revisit": "2027-12"
+    },
+    {
+      "id": "SRC-FE-031",
+      "title": "eslint-plugin-formatjs",
+      "url": "https://github.com/formatjs/formatjs/tree/main/packages/eslint-plugin-formatjs",
+      "publisher": "FormatJS",
+      "published": "unknown",
+      "accessed": "2026-12-18",
+      "type": "practitioner",
+      "domains": ["i18n"],
+      "findings": [
+        "The plugin lints message syntax and flags literal text or non-literal message descriptors in React code."
+      ],
+      "limits": "One example of a message lint; other stacks have equivalents.",
+      "evidence_level": "context-dependent",
+      "revisit": "2027-12"
     }
   ]
 }

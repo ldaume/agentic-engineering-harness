@@ -258,8 +258,13 @@ Do not ship a polished happy path with broken silence everywhere else.
 - Use plain product language from the domain glossary.
 - Do not expose raw internal errors, job names, provider stack traces, or agent
   jargon in user-facing copy.
-- If the repo is localized, update all required locales in the established
-  message system.
+- Every user-visible string goes through a message catalog, even with one
+  language (ICU MessageFormat or the stack's equivalent): whole sentences,
+  plural and select in the message, formatting through the library or `Intl`
+  with an explicit time zone, never concatenated fragments or hand-built
+  "3 min ago". If the repo is localized, update all required locales in the
+  established message system. Before adding or reviewing text, dates, numbers, or
+  localization setup, read [references/i18n.md](references/i18n.md).
 - Blame the system, not the user, when recovery is possible.
 
 ## Input, Density, and Units
@@ -370,7 +375,8 @@ Stop and revise when you see:
 - hover-only mobile-critical actions
 - hardcoded colors where tokens exist
 - icons or emojis used inconsistently
-- UI copy added outside the repo's localization system
+- UI copy added outside the repo's localization system, a string joined from
+  fragments, or a hand-built date, number, or count phrase
 - AI surfaces with no review, provenance, or recovery
 - animation that delays the user's work
 - an action that ends on a blank page or a silent return

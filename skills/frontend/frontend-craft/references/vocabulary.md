@@ -47,3 +47,5 @@ report pattern a script can match; none ships here yet, so no rule ids), `jev`
 - Lazy-loading every image, the hero included [SRC-WEB-014].
 - An ARIA menu for site navigation [SRC-FE-005].
 - Pixel-perfect fixed layouts as the composition target [SRC-FE-007].
+| Message catalog | User-visible strings kept as keyed messages outside components, in a format with plural and select. | [SRC-FE-019] | Literal text in a template, or a sentence built by joining fragments. | exact |
+| Plural category | The CLDR forms a language needs for a count (zero, one, two, few, many, other); English needs two. | [SRC-FE-020] | `count === 1 ? ... : ...` in place of a plural message. | exact |
