@@ -8,7 +8,7 @@
       "name": "ldaume-backend",
       "source": "./skills/backend",
       "description": "The backend Skills of the agentic engineering harness: api-design, backend-craft, meilisearch.",
-      "version": "3.10.3"
+      "version": "3.10.4"
     },
     {
       "name": "ldaume-design",
@@ -19,8 +19,8 @@
     {
       "name": "ldaume-engineering",
       "source": "./skills/engineering",
-      "description": "The engineering Skills of the agentic engineering harness: agent-sync, build-autonomous-agents, coding-discipline, completion-gate, deliver-dependency-upgrades, documentation-and-adrs, grill-harness-with-docs, learn-agentic-engineering, pnpm, renovate, scaffold-harness, scaffold-monorepo, shift-left-security, start-gate, update-harness, write-a-skill.",
-      "version": "23.58.14"
+      "description": "The engineering Skills of the agentic engineering harness: agent-sync, build-autonomous-agents, coding-discipline, completion-gate, deliver-dependency-upgrades, documentation-and-adrs, grill-harness-with-docs, learn-agentic-engineering, pnpm, renovate, scaffold-harness, scaffold-monorepo, shift-left-security, stack-craft, start-gate, update-harness, write-a-skill.",
+      "version": "24.60.14"
     },
     {
       "name": "ldaume-frontend",

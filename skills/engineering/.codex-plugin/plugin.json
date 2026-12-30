@@ -1,7 +1,7 @@
 {
   "name": "ldaume-engineering",
-  "version": "23.58.14",
-  "description": "The engineering Skills of the agentic engineering harness: agent-sync, build-autonomous-agents, coding-discipline, completion-gate, deliver-dependency-upgrades, documentation-and-adrs, grill-harness-with-docs, learn-agentic-engineering, pnpm, renovate, scaffold-harness, scaffold-monorepo, shift-left-security, start-gate, update-harness, write-a-skill.",
+  "version": "24.60.14",
+  "description": "The engineering Skills of the agentic engineering harness: agent-sync, build-autonomous-agents, coding-discipline, completion-gate, deliver-dependency-upgrades, documentation-and-adrs, grill-harness-with-docs, learn-agentic-engineering, pnpm, renovate, scaffold-harness, scaffold-monorepo, shift-left-security, stack-craft, start-gate, update-harness, write-a-skill.",
   "author": {
     "name": "Leonard Daume"
   },
@@ -12,7 +12,7 @@
   "interface": {
     "displayName": "Agentic engineering: engineering",
     "shortDescription": "Engineering Skills, one per job",
-    "longDescription": "The engineering Skills of the agentic engineering harness: agent-sync, build-autonomous-agents, coding-discipline, completion-gate, deliver-dependency-upgrades, documentation-and-adrs, grill-harness-with-docs, learn-agentic-engineering, pnpm, renovate, scaffold-harness, scaffold-monorepo, shift-left-security, start-gate, update-harness, write-a-skill.",
+    "longDescription": "The engineering Skills of the agentic engineering harness: agent-sync, build-autonomous-agents, coding-discipline, completion-gate, deliver-dependency-upgrades, documentation-and-adrs, grill-harness-with-docs, learn-agentic-engineering, pnpm, renovate, scaffold-harness, scaffold-monorepo, shift-left-security, stack-craft, start-gate, update-harness, write-a-skill.",
     "developerName": "Leonard Daume",
     "category": "Developer Tools",
     "websiteURL": "https://github.com/ldaume/agentic-engineering-harness"

@@ -21,6 +21,7 @@ loop only when evidence cannot resolve a material decision.
 | [coding-discipline](./coding-discipline/SKILL.md)           | implement, fix, refactor, any code change                  |
 | [completion-gate](./completion-gate/SKILL.md)               | done, commit, PR, ship, finish                             |
 | [shift-left-security](./shift-left-security/SKILL.md)       | auth, input, secrets, payments, personal data, dependencies, CI, deploy, agent tools |
+| [stack-craft](./stack-craft/SKILL.md)                       | TypeScript, web UI, services and queues, parallel processing, SQL and indexes, Rust, Go, Python, Swift, Kotlin, stack and architecture choice, footprint |
 | [deliver-dependency-upgrades](./deliver-dependency-upgrades/SKILL.md) | dependency bump, Renovate PR, upgrade migration, rollout, rollback |
 | [build-autonomous-agents](./build-autonomous-agents/SKILL.md) | product agent, finite workflow, tool, subagent, Flue      |
 | [learn-agentic-engineering](./learn-agentic-engineering/SKILL.md) | learn, teach, coach, question, blocker, maturity path    |
