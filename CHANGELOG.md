@@ -6,6 +6,7 @@ current versions live in [`skills-lock.json`](./skills-lock.json). See
 
 ## Recent releases
 
+- `stack-craft` 1.5.0: recovery lessons for services. Idempotency keys that hash what the caller sent and never store a secret, heartbeats that die with their process, files renamed under a reader that cleans up, sidecars after a restart, and alerts that compare with what is declared and whose advice was tried.
 - `stack-craft` 1.4.1: corrects a claim from 1.3.0. Bun's server cuts a slow, silent response only when the request had no body; the services reference said it cut every one. Adds Bun 1.5's own fetch limit and an alert on restart loops.
 - `stack-craft` 1.4.0: lessons from operating queues. Requests and workers drain under one deadline, an alert covers its condition from start to end, a kill test hits every point between two writes, and a repair at start reads before it writes.
 - `stack-craft` 1.3.0: small storage first. The SQL reference opens with ideas that replace a database server (one file per owner, a stable hash over several files, batching, clustering by the access path, files shipped to readers), each with where it ends and measured on 10 million rows, above all splitting data so a view opens only its part. A new section of the Skill asks for the idea that is not the standard, and one explored candidate always leaves the usual answer.
