@@ -22,7 +22,7 @@ Checked 2026-12-30. "Probe" means a small local run (AGP 9.5.3, Kotlin 2.5.0, Gr
 
 **Build**
 - Built-in Kotlin: no `kotlin-android` plugin with AGP 9; keep the Compose compiler plugin (verified) [SRC-KT-009]. Control: build fails otherwise.
-- `org.gradle.configuration-cache=true` in `gradle.properties`. Gradle calls it the preferred mode, but it is off by default (verified) [SRC-KT-003]. Leave problems on `fail`.
+- `org.gradle.configuration-cache=true` in `gradle.properties`. Gradle calls it the preferred mode, but it is off by default (verified) [SRC-KT-003]. Leave problems on `fail`. Switch it off in the release job: it writes values read while configuring to disk, signing passwords included (encrypted).
 - One version catalog, no version literals in build files, wrapper with `distributionSha256Sum`, `gradle/verification-metadata.xml` for artifact checksums. Control: Gradle.
 - `allWarningsAsErrors = true`, Android lint `warningsAsErrors`. Control: compiler and lint.
 - Unused return value checker in full mode for new code. With AGP's built-in Kotlin set `freeCompilerArgs.add("-Xreturn-value-checker=full")`, see traps [SRC-KT-010].
@@ -33,7 +33,7 @@ Checked 2026-12-30. "Probe" means a small local run (AGP 9.5.3, Kotlin 2.5.0, Gr
 - What helps: keep the same list instance when nothing changed, `key` and `contentType` in lazy lists, state read as late as possible (`offset { }`, `drawBehind { }`) (supported) [SRC-KT-013].
 - `computedStateOf` (runtime 1.13) before `derivedStateOf`, unless the calculation is expensive and read often (verified) [SRC-KT-014].
 - UI state is one immutable value from the ViewModel, events go down as lambdas; results become state, not one-shot event streams (supported) [SRC-KT-015].
-- Collect with `collectAsStateWithLifecycle()`. Plain `collectAsState()` is for platform-neutral code and keeps collecting in the background (verified) [SRC-KT-016]. Control: a grep gate in CI is enough.
+- Collect with `collectAsStateWithLifecycle()`. Plain `collectAsState()` is for platform-neutral code and keeps collecting in the background (verified) [SRC-KT-016]. Control: detekt `ForbiddenImport` on `androidx.compose.runtime.collectAsState`; it works without types and carries a message.
 - New navigation: Navigation 3. The back stack is your list; keys are `@Serializable` and implement `NavKey`; `rememberNavBackStack` survives process death; add the ViewModel decorator or every ViewModel lives as long as the Activity (verified) [SRC-KT-017]. Existing hand-written navigation that restores state is no reason to migrate.
 - Window size class decides layout, never device type or orientation. From API 37 there is no opt-out of resizing at 600 dp and wider (verified) [SRC-KT-011]. Use `NavigationSuiteScaffold` and `ListDetailPaneScaffold` before own breakpoints.
 - Material 3 Expressive is stable in 1.5.0 (theme, buttons, toolbars, lists, loading indicators) (verified) [SRC-KT-018]. Drop the 1.5 alpha pin; use its motion scheme instead of own specs.
@@ -41,7 +41,7 @@ Checked 2026-12-30. "Probe" means a small local run (AGP 9.5.3, Kotlin 2.5.0, Gr
 **Coroutines**
 - Inject dispatchers with a default argument; the class that blocks calls `withContext` (verified) [SRC-KT-019]. Tests: `runTest`, one scheduler.
 - No `GlobalScope`. Work that must outlive a screen goes to an injected application scope; work that must survive the process goes to WorkManager.
-- Never swallow `CancellationException`: catch the specific type, or rethrow first (verified) [SRC-KT-019]. `runCatching` around a suspend call swallows it. One helper, `suspendRunCatching`, that rethrows. Control: detekt `SuspendFunSwallowedCancellation`, off by default and dependent on types [SRC-KT-020].
+- Never swallow `CancellationException`: catch the specific type, or rethrow first (verified) [SRC-KT-019]. `runCatching` around a suspend call swallows it. One helper, `suspendRunCatching`, that rethrows. Control: detekt `SuspendFunSwallowedCancellation`, off by default and dependent on types [SRC-KT-020]. The rule accepts only a catch that rethrows at once.
 - Loops over files or blocking work check `ensureActive()` [SRC-KT-019].
 
 **Tests without a device**

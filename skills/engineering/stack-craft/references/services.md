@@ -102,9 +102,10 @@ Take the first row that fits. Each step up needs its signal measured, not expect
 15. **A lease can expire while its owner still works**: pause, blocked loop, network. Finish with `WHERE id = $1 AND attempts = $2`; the late owner then changes 0 rows (lab). For another store, pass the attempt as a fencing token [SRC-SVC-033].
 16. **Ordering:** do not depend on it. Put a version on the message and drop older ones, or re-read current state. Where order is the requirement: one key, one lane (partition, or concurrency 1 per key).
 17. **Retry in one layer, with a budget.** Three tries in each of five layers are 243 calls on the database (verified) [SRC-SVC-030]. Turn off either the SDK's retries or the queue's. Backoff with jitter, honor `retry-after`, and stop retrying when retries exceed about 10 percent of requests [SRC-SVC-032]. Control: a fake dependency that always fails counts the calls.
-18. **Every remote call has a timeout**, taken from the dependency's p99.9 plus padding [SRC-SVC-030], and all of them together fit the caller's deadline. Control: a fake server that never answers, in the contract test.
+18. **Every remote call has a timeout** (Bun's `fetch` without a signal gave up only after about 300 s, lab), taken from the dependency's p99.9 plus padding [SRC-SVC-030], and all of them together fit the caller's deadline. Control: a fake server that never answers, in the contract test.
 19. **Dead letters have an owner, a reason and a redrive command**, or they are data loss with a delay. Poison: a job that kills its worker never reaches your `catch`; only the stall count or `maxStartedAttempts` ends it.
-20. **Backpressure:** bound the queue at the producer (429 or 503 with `retry-after`), drop work whose deadline has passed before starting it, and move a backlog to a side queue so fresh work stays fast [SRC-SVC-031].
+20. **Backpressure:** limit finished work that waits for a closed or slow next step, not only the queue in front; and an alarm never enters the queue it reports on.
+    Also bound the queue at the producer (429 or 503 with `retry-after`), drop work whose deadline has passed before starting it, and move a backlog to a side queue so fresh work stays fast [SRC-SVC-031].
 21. **Clocks:** leases and due times use the database's or Redis's clock, never the worker's; durations use `performance.now()`; store UTC and the zone name for wall-clock schedules (judgment).
 
 ### Model and agent steps as jobs
@@ -124,6 +125,7 @@ Take the first row that fits. Each step up needs its signal measured, not expect
 29. **Page on user harm:** age of the oldest *runnable* job over its target; no completions while jobs wait; outbox age; dead letters above zero for money or mail; Redis memory over 70 percent. Depth, retries, stalls and CPU are for the dashboard. In BullMQ `getPrioritized(0, 0)` returns the highest priority, **not** the oldest (lab: 6 ms old while a 3 s old job waited), and delayed jobs are not late. Control: a test with an old low-priority job.
 30. **Cache:** `stale-while-revalidate` for display, never for permission, price or a write decision. Merge parallel refreshes per key, bound the entries, add jitter to the TTL, state the maximum staleness, include the tenant in the key [SRC-SVC-038]. Control: 50 parallel misses cause one load; tenant B never sees A's entry.
 31. **SSE by default, WebSocket when the client also sends often** or needs binary. SSE has reconnect and `Last-Event-ID` built in, needs HTTP/2 because of 6 connections per browser and domain on HTTP/1.1; the WebSocket API has no backpressure (verified) [SRC-SVC-037].
+    - Bun also cuts an ordinary response that sends nothing for that long, while the handler runs on: set `idleTimeout` for slow routes.
     - Bun cuts a quiet stream after 10 to 14 s (12 s in the lab): `server.timeout(req, 0)` or a comment line every 5 s [SRC-SVC-002]. `await stream.writeSSE()` holds back a slow reader's producer (4 MB written, then paused, lab).
     - One shared source per topic feeds all connections; a query loop per connection multiplies the load by the open tabs.
 
@@ -163,6 +165,7 @@ Take the first row that fits. Each step up needs its signal measured, not expect
 
 - Phase: while evaluating, step 0 or 1 of the ladder and one process are enough. Tests A and B, timeouts and the unique key count from the first slice; dashboards, side queues and tenant fairness wait for load.
 - A working Redis and BullMQ setup stays. Do not move to PostgreSQL or durable execution for style; try it on the next new queue and compare tests A to F.
+- Several containers on one SQLite file: migrate once per process, not on every open; know the journal mode, because without WAL a long reader blocks writers; test WAL before use with read-only mounts.
 - One process on SQLite: a job table claimed under `BEGIN IMMEDIATE` replaces a broker; no second system for one host.
 - Rust with axum: the same rules; bound channels, limit concurrency with a semaphore, give each request a timeout layer.
 - Unsettled: BullMQ's PostgreSQL backend under long production load; Deno's direction; durable engines were read, not run, and their throughput figures are the vendors' own.

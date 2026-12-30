@@ -85,6 +85,12 @@ being done.
 - **Before the push.** Run the reference's checks, fastest first, on what
   changed.
 
+## Auditing instead of changing
+
+Read production counts first (what ran, what finished, what waits, what
+restarted), then the code behind the surprising ones. File size and cycles are
+findings only with a harm someone notices.
+
 ## Look for the idea that is not the standard
 
 The usual stack is the average answer to an average problem, and it is what an
