@@ -38,13 +38,21 @@ one laptop, `synchronous=NORMAL`) [SRC-SQL-045].
 | Batch: one commit for many rows | writes arrive in bursts and may wait some milliseconds | each write must be acknowledged alone |
 | Cluster by the access path: `WITHOUT ROWID`, primary key `(tenant, at, id)` | reads follow one key | many different access paths |
 | One file per tenant, month or subject | data has a natural owner; delete, export and restore are then file operations | questions across all of them on the request path |
-| Shard by a stable hash over N files | many writers block each other, or loads and reports should use several cores | a transaction spans two shards |
+| **Split by what is viewed:** N files by a stable hash, tenant or period, open only the one the view needs | each screen or analysis looks at one slice | the question spans many slices |
+| A file made for one view, sent to the reader | charts, offline use, exploring in the browser with SQLite in WebAssembly | the slice is large, secret, or must be live |
+| Shard for parallel writes | many writers block each other, or loads and reports should use several cores | a transaction spans two shards |
 | Aggregate on write, keep raw data in old files | dashboards ask the same questions again | ad hoc questions over everything |
 | Ship a read-only file to each reader | much reading, rare change, several hosts | readers need the newest write |
 
-- **What sharding buys** (lab, 4 writers, 1 against 16 files): only 1.4 times the commits, but the longest wait fell from
+- **Load only what the view needs** (lab, the same 10 million rows in 256 hashed files): the reader opens 3.9 MB instead
+  of 920. An indexed lookup is equally fast in both, but a question nobody made an index for took 2.8 ms instead of 820,
+  because the slice is small enough to scan. The 500 rows and four columns one chart shows are a 20 KB file, 6 KB
+  compressed (verified) [SRC-SQL-045]. So the split replaces indexes, cache and server for exploring a slice.
+  Whoever receives a file can read all of it: put only rows and columns in it that this reader may see. Control: a test
+  opens the file made for reader A and finds nothing of B.
+- **What sharding buys for writes** (lab, 4 writers, 1 against 16 files): only 1.4 times the commits, but the longest wait fell from
   812 to 23 ms. Loading 10 million rows took 3.1 s instead of 9.9 with 8 files, a full aggregate 0.46 instead of 1.33
-  (verified) [SRC-SQL-045]. A single page read got no faster: do not shard to speed up an indexed lookup.
+  (verified) [SRC-SQL-045]. An indexed lookup gets no faster from it.
 - **Hash** a stable key with a fixed function (BLAKE2, xxHash), never the language's own `hash()`, which can change per
   process. The key is the one every request already carries, usually the tenant. One large tenant still fills one shard.
 - **Growth:** `hash mod n` moved 89 percent of the keys from 8 to 9 files, rendezvous hashing 11 (verified)

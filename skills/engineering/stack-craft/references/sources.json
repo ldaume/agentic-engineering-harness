@@ -2149,7 +2149,8 @@
       "findings": [
         "SQLite 3.55.0, WAL, synchronous NORMAL. Single-row commits per second: 1 writer 50,027 (1 file), 62,370 (16 files); 4 writers 48,112, 58,471 (4 files), 67,309 (16 files), longest wait 812, 103, 23 ms.",
         "10 million rows, 0.92 GB, WITHOUT ROWID: load 9.9 s in 1 file, 3.1 s in 8 files with 4 processes; page of 20 p50 16 us and p99 26 against 24 us; full aggregate 1.33 against 0.46 s.",
-        "One writer with 100 random-key rows per commit: 62,933 rows a second. Keys moved from 8 to 9 shards: modulo 89 percent, rendezvous 11."
+        "One writer with 100 random-key rows per commit: 62,933 rows a second. Keys moved from 8 to 9 shards: modulo 89 percent, rendezvous 11.",
+        "The same rows in 256 files by tenant hash: 920 MB against 3.88 MB for the one opened (largest 6.28). Fresh process and connection, median of 7: indexed tenant aggregate 0.4 ms in both; aggregate without a fitting index 820 against 2.8 ms. A file with 500 rows and 4 columns: 20.5 KB, gzip 5.8."
       ],
       "limits": "One laptop with other load, macOS fsync, warm cache, synthetic rows, single runs of 3 s. Read ratios; durable FULL commits are slower.",
       "evidence_level": "verified",

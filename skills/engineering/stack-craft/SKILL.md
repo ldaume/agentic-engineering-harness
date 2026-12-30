@@ -71,10 +71,8 @@ being done.
   numbers with a budget: response time, memory per instance, start time,
   download size, rows in a year. No number, no performance work. Name the
   product phase; it sets scope and polish, never tests or security.
-- **Exploring solutions.** Let one of the candidates be the clever small one:
-  what would solve this on one machine, with a file, a better key, or work done
-  earlier? Measure it like the others; it often wins, and when it does not, you
-  know the number that pays for the larger system. Run the decision procedure in `stack-choice` only
+- **Exploring solutions.** At least one candidate leaves the standard answer
+  (next section) and is measured like the others. Run the decision procedure in `stack-choice` only
   when something new needs a stack or a budget is missed. When it stays open,
   build two or three throwaway versions of the riskiest slice and measure them
   on the same numbers. The language already operated here wins a tie.
@@ -86,6 +84,31 @@ being done.
   only when the number moved by more than its noise.
 - **Before the push.** Run the reference's checks, fastest first, on what
   changed.
+
+## Look for the idea that is not the standard
+
+The usual stack is the average answer to an average problem, and it is what an
+agent writes first. The best solution is often smaller and comes from looking
+at this problem's shape. Ask before settling:
+
+- **Which work can disappear?** Not computed, not stored, not sent, not asked.
+- **Can it happen earlier, later, or elsewhere?** On write instead of read, at
+  build time, at night, on the reader's own device.
+- **What does the reader really need?** Shape and split the data so a view loads
+  only its part, instead of making one big thing fast.
+- **What if the representation changes?** Another key, order, file, or unit can
+  turn a hard query into a lookup.
+- **Which limit is assumed, not measured?** Take it away and see what remains.
+- **What is newly possible?** Agents that build three variants in an hour, a
+  model on the device, a typed decision instead of a workflow, software made
+  for one person and one task. Few standards exist here yet, so a probe
+  teaches more than a survey.
+- **How does another field do it?** Games, databases, printing, logistics.
+
+An unusual idea earns its place like any other: a throwaway probe on the same
+numbers, its trap named, its control in place. When the ordinary answer wins,
+take it without regret. Constraints, security, and tests are not the place for
+invention.
 
 ## Hold each rule with the strongest control
 
