@@ -245,7 +245,7 @@
       "source": "local",
       "sourceType": "path",
       "skillPath": "skills/engineering/stack-craft/SKILL.md",
-      "version": "1.2.0"
+      "version": "1.3.0"
     },
     "start-gate": {
       "source": "local",
