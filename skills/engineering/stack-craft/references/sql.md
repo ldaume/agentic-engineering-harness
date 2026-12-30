@@ -25,11 +25,47 @@ queries below ran on 17.12 against prepared good and bad tables and reported exa
 
 New database: 18.7 is the calm choice, 19 when you need one of its features and can take early minors (judgment call).
 
-## 2. Defaults
+## 2. Small storage first
+
+A database server is a second system to run, patch, back up and feed with memory. Ask first what the data and its
+access really look like; an idea often replaces the server. Lab: 10 million rows (0.92 GB) in one SQLite file, a page
+of 20 by tenant in 16 us at the median and 26 us at p99, about 50,000 single commits a second (verified, synthetic rows,
+one laptop, `synchronous=NORMAL`) [SRC-SQL-045].
+
+| Idea | Helps when | Ends where |
+|---|---|---|
+| One SQLite file, one writer, short transactions | one host; the default for a small service | several hosts must write |
+| Batch: one commit for many rows | writes arrive in bursts and may wait some milliseconds | each write must be acknowledged alone |
+| Cluster by the access path: `WITHOUT ROWID`, primary key `(tenant, at, id)` | reads follow one key | many different access paths |
+| One file per tenant, month or subject | data has a natural owner; delete, export and restore are then file operations | questions across all of them on the request path |
+| Shard by a stable hash over N files | many writers block each other, or loads and reports should use several cores | a transaction spans two shards |
+| Aggregate on write, keep raw data in old files | dashboards ask the same questions again | ad hoc questions over everything |
+| Ship a read-only file to each reader | much reading, rare change, several hosts | readers need the newest write |
+
+- **What sharding buys** (lab, 4 writers, 1 against 16 files): only 1.4 times the commits, but the longest wait fell from
+  812 to 23 ms. Loading 10 million rows took 3.1 s instead of 9.9 with 8 files, a full aggregate 0.46 instead of 1.33
+  (verified) [SRC-SQL-045]. A single page read got no faster: do not shard to speed up an indexed lookup.
+- **Hash** a stable key with a fixed function (BLAKE2, xxHash), never the language's own `hash()`, which can change per
+  process. The key is the one every request already carries, usually the tenant. One large tenant still fills one shard.
+- **Growth:** `hash mod n` moved 89 percent of the keys from 8 to 9 files, rendezvous hashing 11 (verified)
+  [SRC-SQL-045]. Simplest: fix 64 to 256 logical shards on the first day, map them to files or hosts in one small table,
+  and move whole shards.
+- **Trap:** in WAL mode a commit over several attached files is atomic per file only; a crash can leave one written and
+  the other not. `ATTACH` allows 10 files by default (verified) [SRC-SQL-046]. Keep each transaction inside one shard, or
+  use an outbox between them. Control: a test that asserts one shard per write path.
+- **Operate the set as one:** migrations run over all files and record the version in each (`user_version`), backup and
+  restore loop over them, open handles are bounded. Control: a check that every file has the same version.
+- SQLite's own advice: client/server when the application sits on another machine, many processes must write at the same
+  instant, or the content nears the terabyte range (verified) [SRC-SQL-047].
+
+PostgreSQL earns its place when several hosts write, transactions span everything, roles or row level security must
+hold for direct clients, or an extension is the point. Say which one in the `Stack intent:` line.
+
+## 3. Defaults
 
 ### Indexes: design for the access predicate
 
-1. **Equality columns first, then one range or the sort column.** Only predicates up to and including the first range bound the scan; later ones filter entries already read (verified) [SRC-SQL-010]. Lab, 1M rows: `(tenant, at)` 15,017 VM steps and 2.7 ms, `(at, tenant)` 2,007,519 steps and 14.1 ms, both reported as `SEARCH ... USING INDEX`. Control: plan test with a work budget (section 5), not the index name.
+1. **Equality columns first, then one range or the sort column.** Only predicates up to and including the first range bound the scan; later ones filter entries already read (verified) [SRC-SQL-010]. Lab, 1M rows: `(tenant, at)` 15,017 VM steps and 2.7 ms, `(at, tenant)` 2,007,519 steps and 14.1 ms, both reported as `SEARCH ... USING INDEX`. Control: plan test with a work budget (section 6), not the index name.
 2. **PostgreSQL hides the difference.** Both kinds print as `Index Cond`; `Filter` is always a table-level filter (verified) [SRC-SQL-011]. Control: assert on shared hit plus read blocks, `Rows Removed by Filter`, and `Index Searches` (18+).
 3. **Skip scan (18+) does not excuse a wrong order.** It pays only when the skipped leading column has few distinct values (verified) [SRC-SQL-004]. It can make an extra index redundant; prove that with `Index Searches` and blocks before dropping one. SQLite has it too, only after ANALYZE (verified, lab).
 4. **Page with a keyset and a unique tiebreaker.** `WHERE tenant = $1 AND (at, id) > ($2, $3) ORDER BY at, id LIMIT 20` on `(tenant, at, id)`. OFFSET reads and drops every skipped row and shifts when rows are inserted (verified) [SRC-SQL-012]. Lab, page after row 4,900: OFFSET 19,791 steps, keyset 265 (259 on page one). The `at > ? OR (at = ? AND id > ?)` spelling cost 34,529, worse than OFFSET: use the row value. Mixed ASC/DESC cannot use one row value. OFFSET is fine for small bounded lists and "jump to page". Control: the last page stays within the budget of the first; lint `.offset(` in list endpoints.
@@ -80,7 +116,7 @@ New database: 18.7 is the calm choice, 19 when you need one of its features and 
 34. N+1: count statements per request in the integration test and assert the count is the same for 1 and 50 rows. A join or `= ANY($1)` replaces the loop; the cost on a server is the round trip.
 35. `drizzle-kit generate`, review the SQL, lint, commit. `push` is for prototypes (judgment; its docs also allow production). Custom SQL files carry what the DSL cannot say. 1.0.0-rc.6 removed `.concurrently()` because its migrations run in a transaction (verified) [SRC-SQL-031]: run concurrent builds as a separate step.
 
-## 3. Traps: before -> now
+## 4. Traps: before -> now
 
 - `EXPLAIN (ANALYZE, BUFFERS)` -> BUFFERS is automatic since 18; 19 adds `IO` [SRC-SQL-004] [SRC-SQL-001].
 - "Turn JIT off for OLTP" -> already off by default in 19; analytical systems turn it on [SRC-SQL-001].
@@ -94,7 +130,7 @@ New database: 18.7 is the calm choice, 19 when you need one of its features and 
 - node:sqlite `DatabaseSync` -> now a deprecated alias of `Database` in current Node docs [SRC-SQL-029].
 - Two SQLite libraries in one process on the same file -> can break POSIX locks and corrupt it [SRC-SQL-042].
 
-## 4. Performance and footprint
+## 5. Performance and footprint
 
 Start from the workload: `pg_stat_statements` by `total_exec_time`, then calls, then `shared_blks_read`. Fix the top query, not the ugliest.
 Judge by work, not time. Blocks (PostgreSQL) and VM steps (SQLite progress handler, or `.stats on`) barely move between machines; milliseconds do. In the lab 134 times fewer steps gave only 5 times less time on a warm cache.
@@ -108,7 +144,7 @@ Worth a change (judgment, tune per product): blocks read over 10 times the block
 5. Run at N and 10N and assert that work stays flat (page) or linear (report). This beats any fixed threshold.
 Production statistics (`pg_dump --statistics-only`, 18+; off by default) help reproduce a bad plan, but the planner rescales by the real page count, so they do not replace rows [SRC-SQL-043]. They contain sampled column values: treat them as personal data (inference from most-common-value lists).
 
-## 5. Checks, fastest first
+## 6. Checks, fastest first
 
 1. `squawk --pg-version=18 migrations/*.sql` (`--assume-in-transaction` if the tool wraps files). Newer versions also carry many rollback-compatibility rules: choose the set in `.squawk.toml`, pin the version, justify each `-- squawk-ignore <rule>`. PostgreSQL only; not for SQLite.
 2. Migrations on an empty **real** database of the production major, then on the seeded previous schema with `lock_timeout` set. CI container: `fsync=off`, `synchronous_commit=off`, `full_page_writes=off` are for throwaway data only [SRC-SQL-044]. PGlite is a fast inner loop but has one connection: no lock, pool or SKIP LOCKED test [SRC-SQL-035].
@@ -137,9 +173,9 @@ AND NOT (relrowsecurity AND relforcerowsecurity);
 5. Concurrency tests with real connections: queue claim, lost update, lock upgrade.
 6. In production: `auto_explain` with a duration threshold, `log_lock_waits` (on by default in 19), query B after each deploy, C monthly.
 
-## 6. Fit
+## 7. Fit
 
-- SQLite first for one host with one writing process; PostgreSQL when several hosts write, you need RLS, or writes queue measurably. Do not migrate engines without that measurement.
+- Section 2 decides the engine. Do not migrate a running one without its measurement.
 - Table small by nature (under a few thousand rows): no index beyond keys, no plan test. A sequential scan is right.
 - Migration ceremony (CONCURRENTLY, NOT VALID, expand and contract) needs live traffic or a large table. Before the first users a plain migration in one transaction is better; constraints, STRICT, tests and RLS count from the first slice.
 - RLS is worth its cost when one database holds several tenants or clients connect directly; otherwise one narrow data-access layer with the same tenant test.

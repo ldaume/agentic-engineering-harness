@@ -35,7 +35,9 @@ verified (read or measured), supported (one good source or self-reported), conte
 
 ## 3. Decision procedure (no human needed in the normal case)
 Steps 1 to 6: stop at the first that decides, then do step 7. Record the choice and the signal that would reopen it.
-1. **Does it need new code or a new deployable?** Platform feature, database, existing module: use it.
+1. **Does it need new code or a new deployable?** Platform feature, database, existing module: use it. Then look for
+   the smaller idea: a file instead of a server, a precomputed result instead of a cache, a scheduled query instead of a
+   queue, a hash instead of a coordinator. Storage: [sql](sql.md) section 2.
 2. **Is there a working stack here?** Stay. Another language needs a limit from step 5 that you measured and could not
    fix in place, or a platform this stack cannot reach.
 3. **Does the platform decide?** Browser UI: TypeScript. Native Apple: Swift. Native Android: Kotlin. ML training,

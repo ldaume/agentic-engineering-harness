@@ -2135,6 +2135,67 @@
       "revisit": "next PostgreSQL major"
     },
     {
+      "id": "SRC-SQL-045",
+      "title": "Own reproduction: one SQLite file against hashed files",
+      "url": "local:shard-lab",
+      "publisher": "own measurement",
+      "published": "2026-12-30",
+      "accessed": "2026-12-30",
+      "type": "benchmark",
+      "domains": [
+        "sqlite",
+        "sharding"
+      ],
+      "findings": [
+        "SQLite 3.55.0, WAL, synchronous NORMAL. Single-row commits per second: 1 writer 50,027 (1 file), 62,370 (16 files); 4 writers 48,112, 58,471 (4 files), 67,309 (16 files), longest wait 812, 103, 23 ms.",
+        "10 million rows, 0.92 GB, WITHOUT ROWID: load 9.9 s in 1 file, 3.1 s in 8 files with 4 processes; page of 20 p50 16 us and p99 26 against 24 us; full aggregate 1.33 against 0.46 s.",
+        "One writer with 100 random-key rows per commit: 62,933 rows a second. Keys moved from 8 to 9 shards: modulo 89 percent, rendezvous 11."
+      ],
+      "limits": "One laptop with other load, macOS fsync, warm cache, synthetic rows, single runs of 3 s. Read ratios; durable FULL commits are slower.",
+      "evidence_level": "verified",
+      "revisit": "when the target disk or operating system differs"
+    },
+    {
+      "accessed": "2026-12-30",
+      "publisher": "SQLite",
+      "published": "unknown",
+      "type": "docs",
+      "domains": [
+        "sqlite",
+        "storage"
+      ],
+      "evidence_level": "verified",
+      "id": "SRC-SQL-046",
+      "title": "ATTACH DATABASE; Implementation limits",
+      "url": "https://www.sqlite.org/lang_attach.html",
+      "findings": [
+        "With WAL, transactions over several attached files are atomic within each file only.",
+        "SQLITE_MAX_ATTACHED is 10 by default and at most 125 (limits page)."
+      ],
+      "limits": "Living pages without a date.",
+      "revisit": "next SQLite major change to WAL"
+    },
+    {
+      "accessed": "2026-12-30",
+      "publisher": "SQLite",
+      "published": "unknown",
+      "type": "docs",
+      "domains": [
+        "sqlite",
+        "storage"
+      ],
+      "evidence_level": "verified",
+      "id": "SRC-SQL-047",
+      "title": "Appropriate uses for SQLite",
+      "url": "https://www.sqlite.org/whentouse.html",
+      "findings": [
+        "Choose client/server when the application is on another machine, many writers cannot take turns, or content nears the terabyte range.",
+        "Names one database file per user or subdomain as a way to more concurrency; size limit 281 TB."
+      ],
+      "limits": "Written by the SQLite project itself.",
+      "revisit": "yearly"
+    },
+    {
       "id": "SRC-RS-001",
       "title": "Rust release notes",
       "url": "https://raw.githubusercontent.com/rust-lang/rust/stable/RELEASES.md",

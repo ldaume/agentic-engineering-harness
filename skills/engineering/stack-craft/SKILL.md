@@ -71,7 +71,10 @@ being done.
   numbers with a budget: response time, memory per instance, start time,
   download size, rows in a year. No number, no performance work. Name the
   product phase; it sets scope and polish, never tests or security.
-- **Exploring solutions.** Run the decision procedure in `stack-choice` only
+- **Exploring solutions.** Let one of the candidates be the clever small one:
+  what would solve this on one machine, with a file, a better key, or work done
+  earlier? Measure it like the others; it often wins, and when it does not, you
+  know the number that pays for the larger system. Run the decision procedure in `stack-choice` only
   when something new needs a stack or a budget is missed. When it stays open,
   build two or three throwaway versions of the riskiest slice and measure them
   on the same numbers. The language already operated here wins a tie.
