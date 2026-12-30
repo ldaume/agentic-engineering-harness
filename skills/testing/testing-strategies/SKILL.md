@@ -58,6 +58,14 @@ level, so check those two before adding another level.
   result or invariant.
 - Keep test data explicit and local to the test where possible.
 - Mock internals only when the boundary is genuinely external or expensive.
+- A fake of an external producer emits the producer's exact wire format:
+  encoding, padding, casing, optional fields. Take it from a captured real
+  payload or the producer's source, strip secrets and personal data, and name
+  that source beside the fake. A fake that writes a token value as padded
+  base64 where the identity provider writes it unpadded keeps the suite green
+  while production refuses the sign-in. Vary the values, because one length
+  or shape can pass by luck, and cover each kind of caller that takes its own
+  path (staff, client, service).
 - Synchronize on the work, not on a duration. Where the interface returns
   before the work it started is finished - a response that begins streaming
   while the producer keeps writing, a task that outlives the call - wait for

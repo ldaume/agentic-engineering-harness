@@ -44,7 +44,7 @@
       "name": "ldaume-testing",
       "source": "./skills/testing",
       "description": "The testing Skills of the agentic engineering harness: playwright-best-practices, testing-strategies.",
-      "version": "3.11.0"
+      "version": "3.12.0"
     },
     {
       "name": "ldaume-writing",
